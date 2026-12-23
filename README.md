@@ -13,6 +13,8 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 
 **Board** (`board/`) is a second installable app on the same site: tasks, routines and a notice board shared with coding agents. It reads `board/` in the private repo and reuses the Study token. Agents use `board/board.mjs` there.
 
+**Gym** (`gym/`) is a third installable app: a workout logger with per-muscle recovery estimates. It does not use the private repo or the token; its data stays on the device. See `gym/README.md`.
+
 Tests: `npm install --include=dev && npm test` (fake GitHub, voice and microphone; layout is not tested).
 
 This repo holds only the app code. The cards, problems and every attempt live in a separate **private** GitHub repo, read and written with a fine-grained token stored on the device. Claude calls go straight from the device to the Anthropic API with your own key.
