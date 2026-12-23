@@ -1,4 +1,4 @@
-/* Test double, injected by tests/serve.mjs only: an in-memory GitHub, a fake voice and a fake microphone. */
+/* Test double, injected by tests/screens.test.mjs only: an in-memory GitHub, a fake voice and a fake microphone. */
 (() => {
   const top = window.top; if (top.__mock) { window.fetch = top.__mock.fetch; window.SpeechRecognition = window.webkitSpeechRecognition = top.__mock.Rec; Object.defineProperty(window, 'speechSynthesis', { value: top.__mock.synth }); window.SpeechSynthesisUtterance = top.__mock.Utt; return; }
   const real = window.fetch.bind(window), now = Date.now(), B = {}, files = {}, log = [];

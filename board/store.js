@@ -68,6 +68,7 @@ async function run(q) {
 function sync(reload) {
   if (busy) return busy;
   busy = (async () => {
+    await null;   // so 'busy' is set before the cleanup below can clear it, even when we return at once
     try {
       if (!navigator.onLine) return say(queue.length ? `Offline. ${queue.length} change${queue.length > 1 ? 's' : ''} saved on this phone.` : 'Offline');
       say('Syncing');
