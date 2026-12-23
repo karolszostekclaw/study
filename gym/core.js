@@ -36,6 +36,7 @@
     say(typeof p.name === 'string' && p.name, 'The plan needs a name.');
     if (p.exercises != null) { if (typeof p.exercises !== 'object' || Array.isArray(p.exercises)) return bad.concat('"exercises" must be an object.');
       for (const [id, e] of Object.entries(p.exercises)) { say(e && typeof e.name === 'string', `Exercise ${id} needs a name.`); if (!e) continue; for (const k of ['main', 'assist']) say(e[k] == null || (Array.isArray(e[k]) && e[k].every(m => MUSCLES[m])), `Exercise ${id}: unknown muscle in "${k}".`); say(e.unit == null || ['kg', 'bw', 'body'].includes(e.unit), `Exercise ${id}: unit must be kg, bw or body.`); say(e.step == null || (num(e.step) && e.step > 0), `Exercise ${id}: step must be above 0.`); } }
+    if (p.goals != null) { if (!Array.isArray(p.goals)) return bad.concat('"goals" must be a list.'); for (const g of p.goals) say(g && (LIB[g.ex] || (p.exercises && p.exercises[g.ex])) && ((num(g.kg) && g.kg > 0 && g.kg <= 1000) || (num(g.xbw) && g.xbw > 0 && g.xbw <= 10)), 'Each goal needs a known "ex" and "kg" or "xbw".'); }
     if (!Array.isArray(p.workouts) || !p.workouts.length) return bad.concat('The plan has no workouts.');
     const ids = new Set();
     p.workouts.forEach((w, i) => {
@@ -65,8 +66,13 @@
   const doneSets = s => s.entries.flatMap(e => e.sets.filter(x => x.done).map(x => ({ ...x, ex: e.ex })));
   // Order in which exercises were really done, next to their planned position.
   const actualOrder = s => s.entries.filter(e => e.sets.some(x => x.done)).map(e => ({ ex: e.ex, planned: e.planned, first: Math.min(...e.sets.filter(x => x.done).map(x => x.done)) })).sort((a, b) => a.first - b.first);
-  // Epley, counting reps left in reserve. Only for sets where it is fairly reliable.
-  function e1rm(s) { if (!num(s.kg) || !s.kg || !num(s.reps) || !s.reps) return null; const r = s.reps + (num(s.rpe) ? clamp(10 - s.rpe, 0, 4) : 0); return r > 12 ? null : r <= 1 ? s.kg : s.kg * (1 + r / 30); }
+  // Percent of a 1-rep max by reps plus reps left in reserve (common powerlifting RPE chart), in steps of half a rep.
+  const RPE_CHART = [1, .978, .955, .939, .922, .907, .892, .878, .863, .85, .837, .824, .811, .799, .786, .774, .762, .751, .739, .723, .707, .694, .68];
+  function e1rm(s) { if (!num(s.kg) || s.kg <= 0 || !num(s.reps) || s.reps < 1) return null; const pct = RPE_CHART[Math.round((s.reps + (num(s.rpe) ? clamp(10 - s.rpe, 0, 4) : 0) - 1) * 2)]; return pct ? s.kg / pct : null; }
+  const bodyweight = db => { const d = Object.keys(db.checkins).filter(k => num(db.checkins[k].bw)).sort().at(-1); return d ? db.checkins[d].bw : null; };
+  // Best estimate per kg lift since a time, and progress towards the plan's goals.
+  function bests(db, since = 0) { const out = {}; for (const s of db.sessions) if (s.start >= since) for (const q of doneSets(s)) { if (info(q.ex, db.plan).unit !== 'kg') continue; const v = e1rm(q); if (v && v > (out[q.ex] || 0)) out[q.ex] = v; } return out; }
+  function goals(db, now = Date.now()) { const b = bests(db, now - 90 * DAY), bw = bodyweight(db); return ((db.plan && db.plan.goals) || []).map(g => { const target = g.kg != null ? g.kg : bw ? g.xbw * bw : null, best = b[g.ex] || null; return { ex: g.ex, xbw: g.xbw ?? null, target, best, pct: target && best ? Math.min(100, Math.round(100 * best / target)) : null }; }); }
 
   /* ---- recovery per muscle ---- */
   const SORE = [0, 0.8, 2, 4], effortOf = rpe => clamp(((num(rpe) ? rpe : 7.5) - 4) / 6, 0.2, 1);
@@ -113,7 +119,7 @@
   const emptyDb = () => ({ v: 1, plan: null, sessions: [], activities: [], checkins: {}, active: null, coach: [] });
   function exportFile(db, now = Date.now()) {
     return { schema: 'gym-backup/1', exported: new Date(now).toISOString(), about: 'Workout log. To change the plan, send back a gym-plan/1 file. Rules: gym/README.md. Recovery and readiness are rule-based estimates.', plan: db.plan, sessions: db.sessions, activities: db.activities, checkins: db.checkins, coach: db.coach,
-      summary: { recovery: recovery(db, now), readiness: readiness(db.checkins, dayKey(now)), load: trainingLoad(db, now) } };
+      summary: { recovery: recovery(db, now), readiness: readiness(db.checkins, dayKey(now)), load: trainingLoad(db, now), goals: goals(db, now) } };
   }
   function readFile(text) {
     let f; try { f = JSON.parse(String(text).replace(/^\uFEFF/, '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch { return { error: 'This is not valid JSON.' }; }
@@ -127,9 +133,9 @@
   function applyFile(db, r, now = Date.now()) {
     const d = clone(db), f = r.file, note = x => { if (typeof x === 'string' && x.trim()) d.coach.unshift({ at: now, by: String(f.by || 'AI').slice(0, 40), text: x.slice(0, 4000) }); };
     if (r.kind === 'plan') { d.plan = clone(f); note(f.note); }
-    if (r.kind === 'signals') for (const s of f.days) { const c = d.checkins[s.date] || { at: Date.parse(s.date + 'T08:00:00') }; for (const k of ['sleepH', 'rhr', 'hrv', 'stress', 'bodyBattery']) if (num(s[k]) && !(c.typed || []).includes(k)) c[k] = s[k]; d.checkins[s.date] = c; }
+    if (r.kind === 'signals') for (const s of f.days) { const c = d.checkins[s.date] || { at: Date.parse(s.date + 'T08:00:00') }; for (const k of ['sleepH', 'rhr', 'hrv', 'stress', 'bodyBattery', 'bw']) if (num(s[k]) && !(c.typed || []).includes(k)) c[k] = s[k]; d.checkins[s.date] = c; }
     if (r.kind === 'backup') { const join = (a, b) => [...a, ...(b || []).filter(x => !a.some(y => y.id === x.id))]; d.sessions = join(d.sessions, f.sessions); d.activities = join(d.activities, f.activities); d.checkins = { ...(f.checkins || {}), ...d.checkins }; d.plan = d.plan || f.plan || null; for (const c of f.coach || []) if (!d.coach.some(x => x.at === c.at && x.text === c.text)) d.coach.push(c); }
     return d;
   }
-  return { HOUR, DAY, MUSCLES, LIB, ACTIVITIES, info, slug, uid, dayKey, checkPlan, lastSets, makeEntry, startSession, setValue, nextSet, nextEntry, doneSets, actualOrder, e1rm, recovery, workoutReady, readiness, trainingLoad, emptyDb, exportFile, readFile, applyFile };
+  return { HOUR, DAY, MUSCLES, LIB, ACTIVITIES, info, slug, uid, dayKey, checkPlan, lastSets, makeEntry, startSession, setValue, nextSet, nextEntry, doneSets, actualOrder, e1rm, bests, goals, bodyweight, recovery, workoutReady, readiness, trainingLoad, emptyDb, exportFile, readFile, applyFile };
 });

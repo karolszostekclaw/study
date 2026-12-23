@@ -27,6 +27,11 @@ test('readiness: waits for a baseline, then compares with your own normal', () =
   assert.ok(r({ rhr: 60 }).score < r({ rhr: 50 }).score); assert.equal(G.readiness({ [day]: { sleepH: 8, rhr: 50 } }, day).score, 100); assert.match(G.readiness({ [day]: { rhr: 50 } }, day).waiting[0], /0 of 7/); assert.equal(G.readiness({ [day]: { rhr: 50 } }, day).score, null); assert.equal(G.readiness({}, day), null);
   assert.equal(G.trainingLoad(db({ sessions: [session(24, 'dip', 1)] }), NOW).week, 420); assert.equal(G.trainingLoad(db({ sessions: [session(24, 'dip', 1)] }), NOW).usual, null);
 });
+test('goals: the RPE chart, bodyweight and progress', () => {
+  assert.equal(Math.round(G.e1rm({ kg: 105, reps: 3, rpe: 9 })), 118); assert.equal(G.e1rm({ kg: 140, reps: 1, rpe: 10 }), 140); assert.equal(Math.round(G.e1rm({ kg: 100, reps: 3, rpe: 8.5 })), 114); assert.equal(G.e1rm({ kg: 0, reps: 5 }), null);
+  const plan = { ...PLAN, goals: [{ ex: 'high-bar-squat', xbw: 3 }, { ex: 'bench-press', kg: 150 }] }; assert.deepEqual(G.checkPlan(plan), []); assert.match(G.checkPlan({ ...PLAN, goals: [{ ex: 'nope', kg: 1 }] }).join(), /goal/);
+  const d = db({ plan, sessions: [session(24, 'high-bar-squat', 1, 10, 117, 1)] }); assert.equal(G.goals(d, NOW)[0].target, null); d.checkins['2026-12-20'] = { bw: 78 }; assert.deepEqual([G.goals(d, NOW)[0].target, G.goals(d, NOW)[0].pct, G.goals(d, NOW)[1].best], [234, 50, null]);
+});
 test('files: backups merge without duplicates, signals keep typed values', () => {
   const d = db({ plan: PLAN, sessions: [session(24, 'dip', 1)], checkins: { '2026-12-23': { at: NOW, rhr: 48, typed: ['rhr'] } } }), f = G.readFile(JSON.stringify(G.exportFile(d, NOW))); assert.equal(f.kind, 'backup'); assert.equal(G.applyFile(d, f).sessions.length, 1); assert.equal(G.applyFile(G.emptyDb(), f).sessions.length, 1);
   const s = G.applyFile(d, G.readFile(JSON.stringify({ schema: 'gym-signals/1', days: [{ date: '2026-12-23', rhr: 55, sleepH: 7.2 }] }))); assert.deepEqual([s.checkins['2026-12-23'].rhr, s.checkins['2026-12-23'].sleepH], [48, 7.2]); assert.equal(G.applyFile(d, { kind: 'plan', file: PLAN }).sessions.length, 1);
