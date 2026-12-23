@@ -1,14 +1,14 @@
 /* Offline support. App files: network first, cached copy when offline.
    MathJax and icons: cache first. Requests to GitHub and Anthropic are never cached. */
-const CACHE = 'study-1.6.0';
-const CORE = ['./', 'index.html', 'feed.html', 'desk.html', 'papers.html', 'plan.html', 'drill.html', 'hub.js', 'bridge.js', 'manifest.webmanifest',
+const CACHE = 'study-1.7.0';
+const CORE = ['./', 'index.html', 'feed.html', 'desk.html', 'papers.html', 'plan.html', 'drill.html', 'walk.html', 'walk-core.js', 'hub.js', 'bridge.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'vendor/mathjax/tex-svg.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('study-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

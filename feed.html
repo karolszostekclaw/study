@@ -796,6 +796,10 @@ function mergeProgress(a, b) {
   out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return out;
 }
+window.addEventListener('storage', e => {   // Walk writes the same record from its own frame
+  if (e.key !== LS_KEY || !e.newValue) return;
+  try { state = mergeProgress(state, JSON.parse(e.newValue)); renderPulse(); } catch (err) {}
+});
 (async () => {
   if (!window.claude || !window.claude.use) return;
   try {
