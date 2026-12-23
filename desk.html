@@ -124,6 +124,8 @@ textarea, input[type="text"] { width: 100%; font: inherit; color: inherit; backg
 
 .bubble { background: var(--tint); border-radius: 10px; padding: 10px 12px; }
 .bubble.me { background: transparent; border: 1px dashed var(--line); }
+.bubble { overflow-wrap: anywhere; }
+.followups { display: grid; gap: 10px; }
 .verdict { display: grid; gap: 10px; }
 .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .score .big { font-family: var(--f-mono); font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -223,6 +225,8 @@ const LS_KEY = 'study-desk-v1';
 let attempts = {};
 try { attempts = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { attempts = {}; }
 let db = null, syncLabel = 'Saved on this device';
+let fu = { id: null, busy: false, q: '', text: '', err: '' };   // the follow-up question being answered
+const fuDraft = {};                                             // unsent questions, per problem
 const blank = () => ({ started: 0, elapsed: 0, running: false, hints: [], solutionFirst: false, mark: null, disputed: false, postmortem: '', queued: null, updatedAt: 0 });
 const rec = id => attempts[id] || (attempts[id] = blank());
 function elapsed(r) { return r.elapsed + (r.running ? Date.now() - r.started : 0); }
@@ -365,7 +369,7 @@ function renderSheet() {
         <li><strong>GoodNotes:</strong> open the page → Share → Export → <em>Image</em>, and save it to Photos or Files. <strong>Paper:</strong> take a photo straight from the picker below.</li>
         <li>Tap the picker below and choose your pages <em>in order</em>. Several pages are fine.</li>
         <li>Tap <strong>Mark my answer</strong>. This needs a connection and your Anthropic key in Settings.</li>
-        <li>Read the mark and write a one-line post-mortem. If a mark is wrong, open <em>Dispute this mark</em>: the second marking is final.</li>
+        <li>Read the mark and write a one-line post-mortem. If a mark is wrong, open <em>Dispute this mark</em>: the second marking is final. Just want to understand something? Use <em>Ask about this exercise</em> under the mark.</li>
       </ol><p class="note">It saves to your private repo by itself, and the Sunday review picks it up. Offline? The timer and notes are kept on this device. Mark the page when you're back online, or leave it in your GoodNotes backup for the Sunday review.</p></div></details>`}
       ${!m && r.queued ? `<div class="queued"><p class="prose"><strong>Queued:</strong> ${r.queued.pages} page${r.queued.pages > 1 ? 's' : ''} saved on this device ${new Date(r.queued.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. They'll be marked as soon as you're back online, even if you're on another tab.</p>
         <div class="row"><button class="btn primary" id="markq" ${busy ? 'disabled' : ''}>Try marking now</button><button class="btn quiet danger" id="unqueue" ${busy ? 'disabled' : ''}>Remove the queued pages</button></div></div>` : ''}
@@ -376,7 +380,8 @@ function renderSheet() {
       <p class="status" id="status">${busy ? esc(liveText || 'Claude is working on it…') : ''}</p>
       ${errText ? `<p class="err">${esc(errText)}</p>` : ''}
       ${m ? verdictHtml(r, s, flags) : ''}
-    </div>`;
+    </div>
+    ${m ? followupHtml(p, r) : ''}`;
 
   wireSheet(p, r);
   typeset(sheet);
@@ -400,6 +405,20 @@ function verdictHtml(r, s, flags) {
     <div class="row"><button class="btn quiet" id="redo">Start a fresh attempt</button></div>
   </div>`;
 }
+/* Questions about a marked exercise. They never touch the score; only a dispute does. */
+const followupBubbles = r => (r.questions || []).map(x => `<div class="bubble me">${esc(x.q)}</div><div class="bubble prose">${md(x.a)}${x.cut ? '<p class="note">The answer was cut short. Ask it to continue.</p>' : ''}</div>`).join('');
+function followupHtml(p, r) {
+  const mine = fu.id === p.id;
+  return `<div class="block" id="followup">
+      <h3>Ask about this exercise</h3>
+      <div class="followups" id="fu-list">${followupBubbles(r)}</div>
+      <div id="fu-live">${mine && fu.busy ? followupLive() : ''}</div>
+      <p class="err" id="fu-err" ${mine && fu.err ? '' : 'hidden'}>${mine ? esc(fu.err) : ''}</p>
+      <textarea id="fu-q" rows="2" aria-label="Your question" placeholder="Ask about the mark, a step or the idea behind it">${esc(fuDraft[p.id] || '')}</textarea>
+      <div class="row"><button class="btn primary" id="fu-ask" ${fu.busy ? 'disabled' : ''}>Ask</button><span class="note">Doesn't change your score.</span></div>
+    </div>`;
+}
+const followupLive = () => `<div class="followups"><div class="bubble me">${esc(fu.q)}</div><div class="bubble" id="fu-out">${esc(fu.text || 'Thinking…')}</div></div>`;
 function updateClock() {
   const r = attempts[curId]; if (!r) return;
   const left = TIMER_MS - elapsed(r);
@@ -424,6 +443,9 @@ function wireSheet(p, r) {
   on('unqueue', async () => { if (!confirm('Remove the queued pages? You can attach them again.')) return; await Bridge.hub.files.del(qKey(p.id)).catch(() => {}); rec(p.id).queued = null; save(p.id); updateQueueCount(); renderSheet(); renderList(); });
   on('giveup', () => giveUp(p));
   on('dispute', () => markIt(p, true));
+  on('fu-ask', () => askFollowup(p));
+  const fq = document.getElementById('fu-q');
+  if (fq) fq.addEventListener('input', () => { fuDraft[p.id] = fq.value; });
   on('redo', () => {
     attempts[p.id] = blank(); images = []; errText = '';
     save(p.id); renderChapters(); renderList(); renderSheet();
@@ -477,6 +499,58 @@ Do NOT give the answer, the method, or a worked step. Ask ONE question that poin
     save(p.id);
   } catch (e) { errText = ERR[e && e.code] || 'The hint did not come through. Try again.'; }
   busy = false; liveText = ''; renderSheet(); renderList();
+}
+
+/* ---------- follow-up questions after the mark ---------- */
+const FU_TURNS = 8;   // earlier questions sent along as context
+function followupMessages(p, r, q) {
+  const m = r.mark, past = (r.questions || []).slice(-FU_TURNS);
+  const context = `You are a maths tutor for ${WHO}. Their handwritten exercise has been marked and they have a follow-up question.
+${problemBlock(p)}
+
+${m.transcript ? `Transcript of their work (made from a photo, so it may contain misreadings):\n${m.transcript}` : 'They read the solution before finishing, so there is no work of theirs to refer to.'}
+
+Mark: ${finalScore(r)}/3${flagsOf(r).length ? ` (flags: ${flagsOf(r).join(' ')}; H = hint used, caps the score at 2; S = solution read first, scores 0; T = over the timer, no penalty)` : ''}.${m.quote ? `\nLine penalised: ${m.quote}` : ''}${m.gap ? `\nGap named by the marker: ${m.gap}` : ''}
+Model solution:
+${m.solution || '(none)'}
+
+How to answer:
+- Answer the question they ask, directly, and refer to their own lines where it helps. They may see the full solution.
+- This conversation cannot change the score. If the mark or the model solution looks wrong to you, say so plainly.${!r.disputed && !r.solutionFirst ? ' They can use "Dispute this mark" for a second marking.' : ''}
+- About 150 words unless they ask for more. Short paragraphs or a short list, no headings. LaTeX in $...$ and $$...$$.`;
+  const turns = past.flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]).concat({ role: 'user', content: q });
+  turns[0] = { role: 'user', content: `${context}\n\nTheir question: ${turns[0].content}` };
+  return turns;
+}
+// Updates its own block instead of re-rendering the sheet, so an open solution or transcript stays open.
+function paintFollowup(id) {
+  const r = attempts[id], btn = $('#fu-ask');
+  if (btn) btn.disabled = fu.busy;
+  if (curId !== id || !r || !r.mark || !$('#followup')) return;
+  $('#fu-list').innerHTML = followupBubbles(r);
+  $('#fu-live').innerHTML = fu.busy ? followupLive() : '';
+  $('#fu-err').hidden = !fu.err; $('#fu-err').textContent = fu.err;
+  $('#fu-q').value = fuDraft[id] || '';
+  typeset($('#fu-list'));
+}
+async function askFollowup(p) {
+  const q = (fuDraft[p.id] || '').trim(), mark = rec(p.id).mark;
+  if (fu.busy || !q || !mark) return;
+  fu = { id: p.id, busy: true, q, text: '', err: '' }; fuDraft[p.id] = '';
+  paintFollowup(p.id);
+  try {
+    const s = await getSample();
+    if (!s) throw { code: 'no_key' };
+    const out = await s(followupMessages(p, rec(p.id), q), { cache: false, onText: ({ text }) => { fu.text = text; const el = $('#fu-out'); if (el) el.textContent = text; } });
+    if (!out.text.trim()) throw { code: 'empty' };
+    const r = rec(p.id);
+    // A fresh attempt started meanwhile has no mark: the answer belongs to the old one, so drop it.
+    if (r.mark) { r.questions = (r.questions || []).concat({ q, a: out.text, at: Date.now(), ...(out.truncated ? { cut: true } : {}) }); save(p.id); }
+  } catch (e) {
+    fu.err = ERR[e && e.code] || 'The answer did not come through. Ask again.';
+    if (!fuDraft[p.id]) fuDraft[p.id] = q;   // keep the question so it can be sent again
+  }
+  fu.busy = false; paintFollowup(p.id);
 }
 
 /* ---------- offline queue: pages wait on this device until there is a connection ---------- */

@@ -152,7 +152,7 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
           <li>Tap <b>Start</b> and work on paper or in GoodNotes, with the problem number at the top of the page. After 25 minutes you can ask for a hint, which caps that problem at 2/3.</li>
           <li>Finished? In GoodNotes: Share → Export → Image, saved to Photos or Files. On paper: take a photo.</li>
           <li>Under <b>Mark now</b>, choose your pages in order and tap <b>Mark my answer</b>. You need a connection for this.</li>
-          <li>Read the mark, add a one-line post-mortem, and dispute it if it's wrong.</li>
+          <li>Read the mark, add a one-line post-mortem, and dispute it if it's wrong. To ask about a step or the mark without changing your score, use <b>Ask about this exercise</b> below it.</li>
         </ol>
         <p class="note">Everything saves to your private repo on its own: about 20 seconds after you stop, or when you leave the app. Offline, it waits on this device and syncs later. Every Sunday evening the review checks the week's marks and adds a flashcard for anything you scored under 2.</p>
       </details>
@@ -178,7 +178,7 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
 <script>
 (() => {
 'use strict';
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const $ = s => document.querySelector(s);
 const frames = { feed: $('#f-feed'), desk: $('#f-desk'), papers: $('#f-papers'), plan: $('#f-plan'), drill: $('#f-drill'), walk: $('#f-walk') };
 const src = { feed: 'feed.html', desk: 'desk.html', papers: 'papers.html', plan: 'plan.html', drill: 'drill.html', walk: 'walk.html' };

@@ -4,7 +4,7 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 
 - **Feed:** swipeable cards with spaced repetition (Again / Got it), plus Ask Claude.
 - **Study:** read a topic in order, sit timed mini exams, see saved cards.
-- **Desk:** exercise sessions with a 25-minute struggle timer, Socratic hints, a photo of your handwritten page, and Claude marking on a 0–3 rubric with disputes.
+- **Desk:** exercise sessions with a 25-minute struggle timer, Socratic hints, a photo of your handwritten page, and Claude marking on a 0–3 rubric with disputes and follow-up questions.
 - **Papers:** one paper a week, with reading questions, a guide and an explain-it-back check.
 - **Plan:** the curriculum as dated weeks, with ticks and *Delay a day / a week* buttons, plus a shareable **Progress** view (bars, checklist, checkpoint scores; image or text).
 - **Drill:** timed practice drills with spaced re-tests (done on a laptop with a companion CLI that lives in the private repo), plus a course's units, ticks and mock scores.

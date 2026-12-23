@@ -53,3 +53,29 @@ for (const key of ['', 'k']) test(`Walk: a spoken session ${key ? 'checked by Cl
   assert.match($('progress').textContent, /Card 2/); w.__mock.heard.push('stop'); $('stop').click(); await wait(300); assert.equal($('run').hidden, true);
   await w.Hub.flush().catch(() => {}); assert.deepEqual(errors, []);
 });
+
+test('Desk: follow-up questions keep the score, history and drafts', async t => {
+  const { w, errors, run, inline } = open('desk.html', ['hub.js'], '?key=k'), $ = s => w.document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+  t.after(() => w.close());
+  const F = w.__mock.files, file = 'app-data/attempts/bk-2-1.json', sent = [];
+  F['app-data/content/desk-mfml.json'] = JSON.stringify({ book: 'bk', toolkit: {}, chapters: [{ n: 2, title: 'Linear algebra', problems: [{ id: '2.1', anchor: true, text: 'Find the image.' }, { id: '2.2', anchor: true, text: 'Another.' }] }] });
+  w.localStorage['study-desk-v1'] = JSON.stringify({ '2.1': { started: 0, elapsed: 0, running: false, hints: [], solutionFirst: false, mark: { score: 1, transcript: 'MY WORK', quote: 'b1', gap: 'wrong basis', solution: 'MODEL', confidence: 'high' }, disputed: true, postmortem: '', queued: null, updatedAt: 5 } });
+  run(); w.claude = { use: n => w.Hub.use(n) }; const content = await w.Hub.getContent();
+  let fail = false; const base = w.fetch;
+  w.fetch = async (u, o) => { if (!String(u).includes('anthropic')) return base(u, o); sent.push(JSON.parse(o.body)); await wait(30); if (fail) throw new TypeError('down'); return new w.Response('data: ' + JSON.stringify({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'Answer ' + sent.length + ' <img src=x>' } }) + '\n\n'); };
+  w.localStorage['study-desk-v1-view'] = JSON.stringify({ ch: 2, id: '2.1' });
+  w.Bridge = { hub: w.Hub, content, start: f => f() }; inline.forEach(s => w.eval(s)); await wait(500);
+  const ask = async q => { $('#fu-q').value = q; $('#fu-q').dispatchEvent(new w.Event('input')); $('#fu-ask').click(); await wait(150); };
+  const sol = [...w.document.querySelectorAll('.verdict details')].find(d => /Model solution/.test(d.textContent)); sol.open = true;
+  await ask('Why the <b>original</b> columns?');
+  assert.equal(sent.length, 1); assert.match(sent[0].messages[0].content, /MY WORK[\s\S]*1\/3[\s\S]*MODEL[\s\S]*original/); assert.doesNotMatch(sent[0].messages[0].content, /Dispute this mark/, 'no dispute is left to suggest');
+  assert.ok(sol.isConnected && sol.open, 'the open solution stays open'); assert.equal($('#fu-q').value, '');
+  assert.equal($('#fu-list img'), null, 'answers are escaped'); assert.equal($('#fu-list b'), null, 'questions are escaped');
+  await ask('And the rank?'); assert.deepEqual(sent[1].messages.map(m => m.role), ['user', 'assistant', 'user']); assert.match(sent[1].messages[0].content, /MY WORK/);
+  fail = true; await ask('Lost?'); assert.equal($('#fu-q').value, 'Lost?', 'a failed question is kept'); assert.equal($('#fu-err').hidden, false); assert.equal($('#fu-ask').disabled, false);
+  const rec = JSON.parse(w.localStorage['study-desk-v1'])['2.1'];
+  assert.equal(rec.mark.score, 1); assert.deepEqual(rec.questions.map(x => x.q), ['Why the <b>original</b> columns?', 'And the rank?']);
+  const pend = JSON.parse(Object.values({ ...w.localStorage }).find(v => v.includes(file) && v.includes('"label"')))[file]; assert.equal(JSON.parse(pend.content).record.questions.length, 2, 'queued for the repo'); assert.equal(JSON.parse(pend.content).score, 1);
+  w.localStorage['study-desk-v1-view'] = ''; $('#back').click(); assert.equal($('#followup'), null);
+  assert.deepEqual(errors, []);
+});
