@@ -1,0 +1,55 @@
+// Clicks through the screens in jsdom with a fake GitHub, voice and microphone. Layout is not tested here.
+import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { JSDOM, VirtualConsole } from 'jsdom';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+function open(file, scripts, query = '') {
+  const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(e.message)); vc.on('error', e => errors.push(String(e)));
+  const html = read(file).replace(/<script src="[^"]*"[^>]*><\/script>/g, '');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const dom = new JSDOM(html.replace(/<script>[\s\S]*?<\/script>/g, ''), { url: 'https://example.test/' + file + query, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc }), w = dom.window;
+  Object.assign(w, { Response, TextEncoder, TextDecoder, fetch: async () => { throw new TypeError('no network in tests'); } });
+  w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  w.eval(read('tests/mock.js')); return { w, errors, run() { scripts.forEach(s => w.eval(read(s))); }, inline };
+}
+test('Board: tick, conflict, answer, routine, offline, columns', async t => {
+  const { w: window, errors, run } = open('board/index.html', ['board/core.js', 'board/store.js', 'board/app.js']); run();
+  t.after(() => window.close());
+  const { document, navigator, localStorage, Event } = window;
+
+  const w = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector(s), out = {}, M = window.__mock, T = id => JSON.parse(M.files['board/tasks/' + id + '.json']);
+  await w(1200);
+  out.today = [...document.querySelectorAll('.item b')].map(x => x.textContent); out.question = $('.ask b').textContent; out.status0 = $('#status').textContent;
+  // another writer changes the same file while the tick is being saved
+  M.race = p => { const t = JSON.parse(M.files[p]); t.log.push({ at: 5, by: 'antigravity', text: 'parallel note' }); M.files[p] = JSON.stringify(t); };
+  $('[data-done="t261223-one1"]').click(); await w(50); out.optimistic = $('[data-done="t261223-one1"]').getAttribute('aria-checked'); await w(2500);
+  out.raced = { status: T('t261223-one1').status, keptNote: T('t261223-one1').log.some(l => l.text === 'parallel note') };
+  out.unblocked = [...document.querySelectorAll('.item b')].map(x => x.textContent);
+  const f = $('.ask'); f.elements.text.value = 'CTL-4100, zażółć'; f.requestSubmit(); await w(1500); out.answer = { q: T('t261223-ask3').question, last: T('t261223-ask3').log.at(-1) .text, by: T('t261223-ask3').log.at(-1).by };
+  $('[data-tick]').click(); await w(1500); const lf = Object.keys(M.files).find(k => k.startsWith('board/log/')); out.routine = [lf, Object.values(JSON.parse(M.files[lf]))[0]['study-cards'].by, $('.item [data-tick]').getAttribute('aria-checked')];
+  $('#quick').elements.title.value = 'Buy <b>switches</b>'; $('#quick').requestSubmit(); await w(1500); const n = Object.values(M.files).filter(x => x.includes('Buy <b>')).map(x => JSON.parse(x))[0]; out.added = [n.status, n.owner, n.title];
+  // offline: keep the change on the device, then send it
+  Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); $('[data-done="t261223-two2"]').click(); await w(900); out.offline = [$('#status').textContent, T('t261223-two2').status, JSON.parse(localStorage['board-queue-v1']).length];
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true }); window.dispatchEvent(new Event('online')); await w(1500); out.back = [T('t261223-two2').status, JSON.parse(localStorage['board-queue-v1']).length, $('#status').textContent];
+  $('nav [data-v=board]').click(); await w(200); out.cols = [...document.querySelectorAll('.col h2')].map(x => x.textContent.trim()); out.xss = window.__xss || 'safe';
+  $('.cardb[data-open="t261223-ask3"]').click(); await w(200); out.dialog = $('#dt').textContent; $('#mv').value = 'review'; $('#mv').onchange({ target: $('#mv') }); await w(1200); out.moved = T('t261223-ask3').status; $('#cl').click();
+  $('nav [data-v=news]').click(); await w(200); out.news = document.querySelectorAll('.cardb').length; $('nav [data-v=today]').click(); out.points = document.querySelector('.stack:last-child .note').textContent; 
+  
+  assert.deepEqual(errors, []);
+  assert.deepEqual(out.today, ['Start the pen mouse project in Antigravity', '5 study cards']); assert.match(out.question, /CTL-4100 or/);
+  assert.equal(out.optimistic, 'true'); assert.deepEqual(out.raced, { status: 'done', keptNote: true }); assert.ok(out.unblocked.includes('Second step'));
+  assert.deepEqual(out.answer, { q: null, last: 'answered: CTL-4100, zażółć', by: 'karol' }); assert.deepEqual(out.routine.slice(1), ['karol', 'true']);
+  assert.deepEqual(out.added, ['inbox', 'bolek', 'Buy <b>switches</b>']);
+  assert.match(out.offline[0], /1 change saved/); assert.deepEqual(out.offline.slice(1), ['ready', 1]); assert.deepEqual(out.back, ['done', 0, 'Synced']);
+  assert.equal(out.xss, 'safe'); assert.equal(out.cols.length, 5); assert.equal(out.dialog, 'Pick a tablet'); assert.equal(out.moved, 'review'); assert.ok(out.news >= 1); assert.match(out.points, /Level 1/);
+});
+for (const key of ['', 'k']) test(`Walk: a spoken session ${key ? 'checked by Claude' : 'without a key'}`, async t => {
+  const { w, errors, run, inline } = open('walk.html', ['hub.js', 'walk-core.js'], key ? '?key=k' : ''), $ = id => w.document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  t.after(() => w.close()); run(); w.claude = { use: n => w.Hub.use(n) }; const content = await w.Hub.getContent();
+  w.Bridge = { hub: w.Hub, content, start: f => f() }; inline.forEach(s => w.eval(s));
+  assert.match($('count').textContent, /^2 cards/);
+  w.__mock.heard.push('the kernel plus the image has the dimension of the domain'); $('start').click();
+  await wait(6500); const said = w.__mock.said.join(' '); assert.match(said, /Rank nullity theorem/); assert.match(said, key ? /You missed the domain/ : /Kernel plus image equals the domain/);
+  assert.equal($('rate').hidden, false); $('good').click(); await wait(600);
+  let st = JSON.parse(w.localStorage['lemma-feed-v1']); assert.equal(st.p.a.b, 1); assert.equal(st.p.z.b, 3, 'older progress from the repo is kept'); assert.equal(st.days['2026-12-02'], 7);
+  assert.match($('progress').textContent, /Card 2/); w.__mock.heard.push('stop'); $('stop').click(); await wait(300); assert.equal($('run').hidden, true);
+  await w.Hub.flush().catch(() => {}); assert.deepEqual(errors, []);
+});

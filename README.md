@@ -8,7 +8,12 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 - **Papers:** one paper a week, with reading questions, a guide and an explain-it-back check.
 - **Plan:** the curriculum as dated weeks, with ticks and *Delay a day / a week* buttons, plus a shareable **Progress** view (bars, checklist, checkpoint scores; image or text).
 - **Drill:** timed practice drills with spaced re-tests (done on a laptop with a companion CLI that lives in the private repo), plus a course's units, ticks and mock scores.
+- **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again".
 - **Settings:** keys and sync.
+
+**Board** (`board/`) is a second installable app on the same site: tasks, routines and a notice board shared with coding agents. It reads `board/` in the private repo and reuses the Study token. Agents use `board/board.mjs` there.
+
+Tests: `npm install --include=dev && npm test` (fake GitHub, voice and microphone; layout is not tested).
 
 This repo holds only the app code. The cards, problems and every attempt live in a separate **private** GitHub repo, read and written with a fine-grained token stored on the device. Claude calls go straight from the device to the Anthropic API with your own key.
 
