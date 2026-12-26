@@ -56,3 +56,14 @@ test('version: index.html, sw.js and version.json agree, or the app reloads itse
   const fs = require('node:fs'), read = f => fs.readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), v = read('index.html').match(/VERSION = '([\d.]+)'/)[1];
   assert.ok(read('sw.js').includes(`'study-${v}'`)); assert.ok(read('version.json').includes(`"${v}"`));
 });
+const N = require('../notes-core.js');
+test('notes: text is escaped and only web links become links', () => {
+  const h = N.render('# A <img src=x onerror=1>\n[x](javascript:alert(1)) [y](https://a.b/c_(d)) "q" https://e.f/g.\n`<b>`');
+  assert.ok(!/<img|<b>|href="javascript/.test(h)); assert.match(h, /href="https:\/\/a\.b\/c_\(d\)"/); assert.match(h, /href="https:\/\/e\.f\/g"/);
+  assert.ok(!/onerror=1>/.test(N.render('[a](https://x.y/"onmouseover="z)')) && !/" ?onmouseover="z/.test(N.render('[a](https://x.y/"onmouseover="z)')));
+});
+test('notes: tables, nested lists, boxes and wiki links', () => {
+  const h = N.render('| a | b |\n|---|---|\n| [[x/Note\\|name]] | **2** |\n\n- one\n  - two\n- [ ] three\n\n1. first\n2. second\n\nend [[p/q/Deep note]]');
+  assert.match(h, /<td>name<\/td><td><strong>2<\/strong><\/td>/); assert.match(h, /<li>one\n<ul><li>two\n<\/li><\/ul>/); assert.match(h, /☐ three/); assert.match(h, /<ol><li>first/); assert.match(h, /end Deep note/);
+  for (const t of ['ul', 'ol', 'li', 'p', 'table']) assert.equal((h.match(new RegExp('<' + t + '[ >]', 'g')) || []).length, (h.match(new RegExp('</' + t + '>', 'g')) || []).length, t);
+});

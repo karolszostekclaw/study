@@ -80,10 +80,12 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
   <iframe class="screen" id="f-plan" title="Plan" hidden></iframe>
   <iframe class="screen" id="f-drill" title="Drill" hidden></iframe>
   <iframe class="screen" id="f-walk" title="Walk" hidden></iframe>
+  <iframe class="screen" id="f-notes" title="Notes" hidden></iframe>
   <section id="more" hidden aria-label="More">
     <div class="page">
       <div><h1>More</h1></div>
       <ul class="menu">
+        <li><button data-open="notes"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9 11h7M9 14.5h7M9 7.5h3"/></svg><b>Notes</b><small>Skills, study plan, health, training, move</small></button></li>
         <li><button data-open="study"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg><b>Study</b><small>Lemma review and mini-exams</small></button></li>
         <li><button data-open="walk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><b>Walk</b><small>Answer cards out loud, hands-free</small></button></li>
         <li><button data-open="plan"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg><b>Plan</b><small>Weeks, ticks and progress</small></button></li>
@@ -185,10 +187,10 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const $ = s => document.querySelector(s);
-const frames = { feed: $('#f-feed'), desk: $('#f-desk'), papers: $('#f-papers'), plan: $('#f-plan'), drill: $('#f-drill'), walk: $('#f-walk') };
-const src = { feed: 'feed.html', desk: 'desk.html', papers: 'papers.html', plan: 'plan.html', drill: 'drill.html', walk: 'walk.html' };
+const frames = { feed: $('#f-feed'), desk: $('#f-desk'), papers: $('#f-papers'), plan: $('#f-plan'), drill: $('#f-drill'), walk: $('#f-walk'), notes: $('#f-notes') };
+const src = { feed: 'feed.html', desk: 'desk.html', papers: 'papers.html', plan: 'plan.html', drill: 'drill.html', walk: 'walk.html', notes: 'notes.html' };
 let current = null;
 
 function ensure(name) {
@@ -197,10 +199,10 @@ function ensure(name) {
   return f;
 }
 function go(view) {
-  if (!['feed', 'study', 'desk', 'papers', 'plan', 'drill', 'walk', 'settings', 'more'].includes(view)) view = 'feed';
+  if (!['feed', 'study', 'desk', 'papers', 'plan', 'drill', 'walk', 'notes', 'settings', 'more'].includes(view)) view = 'feed';
   current = view;
   // Study, Plan, Drill and Settings live under More, so More stays highlighted while one of them is open
-  const tab = ['study', 'plan', 'drill', 'walk', 'settings', 'more'].includes(view) ? 'more' : view;
+  const tab = ['study', 'plan', 'drill', 'walk', 'notes', 'settings', 'more'].includes(view) ? 'more' : view;
   document.querySelectorAll('nav.bar button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === tab)));
   $('#more').hidden = view !== 'more';
   const frameName = view === 'study' ? 'feed' : view;
@@ -211,7 +213,7 @@ function go(view) {
     const switchTo = () => { try { f.contentWindow.__show && f.contentWindow.__show(view === 'study' ? 'study' : 'feed'); } catch (e) {} };
     if (f.contentWindow && f.contentWindow.__show) switchTo(); else f.addEventListener('load', () => setTimeout(switchTo, 50), { once: true });
   }
-  if (['desk', 'papers', 'plan', 'drill', 'walk'].includes(frameName)) ensure(frameName);
+  if (['desk', 'papers', 'plan', 'drill', 'walk', 'notes'].includes(frameName)) ensure(frameName);
   if (view !== 'walk') { try { frames.walk.contentWindow.__stop && frames.walk.contentWindow.__stop(); } catch (e) {} }
   if (frameName === 'plan') { try { frames.plan.contentWindow.__planRender && frames.plan.contentWindow.__planRender(); } catch (e) {} }
   if (frameName === 'drill') { try { frames.drill.contentWindow.__drillRender && frames.drill.contentWindow.__drillRender(); } catch (e) {} }

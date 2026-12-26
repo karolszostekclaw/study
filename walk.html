@@ -110,7 +110,7 @@ function listen(id, { quiet, max, lang = 'en-US' }) {
         if (fin) { text += ' ' + fin; live = ''; }
         $('heard').textContent = (text + ' ' + live).trim(); bump(quiet);
       };
-      r.onerror = e => { err = e.error; if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { $('phase').textContent = 'No microphone access. Use the buttons, or allow it in the browser.'; r.dead = true; } };
+      r.onerror = e => { err = e.error; if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { $('phase').textContent = err === 'service-not-allowed' ? 'This browser blocks speech recognition. Open the app in Chrome, or use the buttons.' : err === 'audio-capture' ? 'No microphone found. Check the earphones, or use the buttons.' : 'Microphone blocked. In Chrome: tap the icon left of the address, then Permissions, Microphone, Allow. You can use the buttons meanwhile.'; r.dead = true; } };
       r.onend = () => { if (live) { text += ' ' + live; live = ''; } if (!over && !r.dead) setTimeout(open, 250); };
       try { r.start(); } catch (e) { err = 'start'; }
     };

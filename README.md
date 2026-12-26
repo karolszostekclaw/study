@@ -8,6 +8,7 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 - **Papers:** one paper a week, with reading questions, a guide and an explain-it-back check.
 - **Plan:** the curriculum as dated weeks, with ticks and *Delay a day / a week* buttons, plus a shareable **Progress** view (bars, checklist, checkpoint scores; image or text).
 - **Drill:** timed practice drills with spaced re-tests (done on a laptop with a companion CLI that lives in the private repo), plus a course's units, ticks and mock scores.
+- **Notes:** a few living pages from the private repo (`app-data/content/notes.json`), read only.
 - **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again". Also five Japanese phrases by voice (`walk-ja.js`); progress stays on the device.
 - **Settings:** keys and sync.
 

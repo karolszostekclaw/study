@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notes</title>
+<style>
+:root { --bg:#eef1ef; --surface:#fbfcfb; --ink:#17201c; --muted:#56645d; --line:#d3dbd6; --accent:#2a55c9; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#131b18; --surface:#1a2420; --ink:#e5eae3; --muted:#9ba89f; --line:#2b3933; --accent:#93b1ff; } }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+html,body { margin:0; min-height:100%; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.page { max-width:680px; margin:0 auto; padding:18px 18px 40px; } h1 { font-size:1.35rem; margin:4px 0 12px; }
+.note { color:var(--muted); font-size:.88rem; margin:0; }
+ul.menu { list-style:none; margin:0; padding:0; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+ul.menu li + li { border-top:1px solid var(--line); }
+ul.menu button { font:inherit; color:inherit; background:none; border:0; width:100%; text-align:left; padding:13px 16px; min-height:60px; cursor:pointer; display:block; }
+ul.menu b { display:block; } ul.menu small { color:var(--muted); }
+#back { font:inherit; color:var(--accent); background:none; border:0; padding:10px 0; min-height:44px; cursor:pointer; }
+button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+article { overflow-wrap:anywhere; } article h1 { margin-top:0; } article h2 { font-size:1.12rem; margin:26px 0 8px; } article h3,article h4 { font-size:1rem; margin:20px 0 6px; }
+article p { margin:0 0 12px; } article ul,article ol { padding-left:22px; margin:0 0 12px; } article li { margin:4px 0; } article a { color:var(--accent); }
+article li.box { list-style:none; margin-left:-20px; } article blockquote { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--line); color:var(--muted); }
+article pre { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px; overflow-x:auto; } article hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
+.scroll { overflow-x:auto; margin:0 0 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); } table { border-collapse:collapse; font-size:.9rem; width:100%; }
+th,td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); min-width:110px; overflow-wrap:normal; } tr:last-child td { border-bottom:0; }
+</style></head><body>
+<div class="page">
+  <section id="list"><h1>Notes</h1><ul class="menu" id="pages"></ul><p class="note" id="empty" hidden>No pages yet. Open Settings and tap "Reload cards, problems and plan".</p></section>
+  <section id="view" hidden><button id="back" type="button">‹ All notes</button><p class="note" id="when"></p><article id="text"></article></section>
+</div>
+<script src="notes-core.js"></script>
+<script src="bridge.js"></script>
+<script>
+Bridge.start(() => {
+'use strict';
+const $ = id => document.getElementById(id), pages = (Bridge.content.notes && Bridge.content.notes.pages) || [];
+const nice = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+function open(id) {
+  const p = pages.find(x => x.id === id);
+  $('list').hidden = !!p; $('view').hidden = !p;
+  if (p) { $('when').textContent = 'Last edited ' + nice(p.updated); $('text').innerHTML = NotesMd.render(p.md); }
+  scrollTo(0, 0);
+}
+pages.forEach(p => { const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b'), s = document.createElement('small'); b.type = 'button'; t.textContent = p.title; s.textContent = p.sub; b.append(t, s); b.onclick = () => open(p.id); li.append(b); $('pages').append(li); });
+$('empty').hidden = !!pages.length; $('pages').hidden = !pages.length; $('back').onclick = () => open(null);
+});
+</script></body></html>
