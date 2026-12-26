@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Ankle page</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f6f4; --card:#fff; --ink:#1b211e; --soft:#56605a; --line:#c9d0cb; --main:#0b6b50; --onmain:#fff; --stop:#a82318; --onstop:#fff; --tint:#e2f0ea; }
+@media (prefers-color-scheme: dark) { :root { --bg:#121614; --card:#1d2320; --ink:#edf1ee; --soft:#a9b4ad; --line:#3c4640; --main:#6fd3b0; --onmain:#06251b; --stop:#ff9d92; --onstop:#3a0803; --tint:#1f3a30; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.45 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:calc(8px + env(safe-area-inset-top)) 16px 8px; display:flex; justify-content:space-between; align-items:center; }
+main { max-width:640px; margin:0 auto; padding:16px 16px calc(110px + env(safe-area-inset-bottom)); }
+h1 { font-size:1.6rem; line-height:1.2; margin:8px 0 14px; outline:none; }
+h2 { font-size:1.15rem; margin:0 0 8px; }
+p { margin:0 0 12px; } ol, ul { margin:0 0 12px; padding-left:1.4em; } li { margin-bottom:8px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+.card > :last-child { margin-bottom:0; }
+.soft { color:var(--soft); font-size:1rem; }
+.big { font-size:2.2rem; font-weight:700; line-height:1.1; margin-bottom:4px; }
+button, .btn { font:inherit; font-weight:600; min-height:56px; padding:10px 18px; border-radius:12px; border:2px solid var(--main); background:transparent; color:var(--main); width:100%; margin-bottom:10px; cursor:pointer; touch-action:manipulation; }
+button.main { background:var(--main); color:var(--onmain); }
+button.stop { width:auto; min-height:48px; margin:0; background:var(--stop); border-color:var(--stop); color:var(--onstop); }
+button.danger { border-color:var(--stop); color:var(--stop); }
+button.small { width:auto; min-height:48px; margin:0; padding:6px 14px; border-width:1px; }
+:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+input, textarea { font:inherit; font-size:1.25rem; width:100%; min-height:56px; padding:10px 12px; border:2px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
+input[type=checkbox] { width:28px; min-height:28px; height:28px; flex:none; accent-color:var(--main); }
+label { display:block; font-weight:600; margin-bottom:12px; } label > input, label > textarea { margin-top:4px; font-weight:400; }
+label.check { display:flex; gap:12px; align-items:center; min-height:48px; margin:0; } label.check input { margin:0; }
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .three input { text-align:center; padding:10px 4px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:340px) { .two { grid-template-columns:1fr; } }
+.row { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); padding:8px 0; } .row:first-of-type { border-top:0; }
+.error { color:var(--stop); font-weight:600; }
+.verdict { background:var(--tint); border-radius:10px; padding:12px; }
+.sets { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:14px; }
+.sets button { margin:0; font-size:1rem; padding:8px; border-width:1px; min-height:48px; }
+.sets button[aria-pressed=true] { border-width:3px; background:var(--tint); }
+.clock { text-align:center; font-size:4.5rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; margin:6px 0; }
+.phase { text-align:center; font-size:1.5rem; font-weight:700; min-height:1.5em; margin-bottom:8px; }
+nav { position:fixed; z-index:2; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); }
+nav div { display:flex; max-width:640px; margin:0 auto; }
+nav button { flex:1; border:0; margin:0; padding:4px 2px; color:var(--soft); font-size:1rem; border-radius:10px; }
+nav button[aria-current=page] { color:var(--main); background:var(--tint); }
+#banner { max-width:640px; margin:12px auto 0; padding:0 16px; } #banner:empty { display:none; }
+#layer { position:fixed; inset:0; z-index:5; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center; padding:12px; } #layer[hidden] { display:none; }
+#layer > div { background:var(--card); border-radius:16px; padding:20px; width:100%; max-width:600px; max-height:90vh; overflow:auto; margin-bottom:env(safe-area-inset-bottom); }
+#toast { position:fixed; z-index:4; left:16px; right:16px; bottom:calc(84px + env(safe-area-inset-bottom)); text-align:center; pointer-events:none; }
+#toast span { display:inline-block; background:var(--ink); color:var(--bg); border-radius:10px; padding:10px 16px; }
+svg { display:block; width:100%; max-height:190px; margin-bottom:10px; }
+summary { min-height:48px; display:flex; align-items:center; font-weight:600; color:var(--main); cursor:pointer; }
+</style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header><strong>Ankle page</strong><button class="stop" data-act="stopRules">Stop rules</button></header>
+<div id="banner" role="alert"></div>
+<main id="main"><noscript>This page needs JavaScript.</noscript></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<nav aria-label="Screens"><div>
+<button data-go="today">Today</button><button data-go="test">Test</button><button data-go="result">Result</button><button data-go="train">Train</button><button data-go="data">Data</button>
+</div></nav>
+<div id="layer" hidden></div>
+<script>
+(() => {
+'use strict';
+// Calculations for the ankle page. No DOM here. build.mjs inlines this file into index.html.
+// Sources for the numbers: research/01-needs.md, "The home test: knee to wall".
+
+const ERR_CM = 1.9;      // source: a change between two single test days below this can be chance
+const STEADY_CM = 2;     // research: own days further apart than this = test not steady yet
+const BLOCK_DAYS = 14;   // assumed: test days within 14 days of the first one belong together
+const RETEST_DAYS = 42;  // research: test again after 6 weeks
+const DAYS_WANTED = 3;
+const LEG_DEG = 2.1;     // source: left against right within one session, in degrees
+const MAX_CM = 30;       // assumed: larger numbers are typing mistakes
+
+function round1(x) {
+  const r = Math.round((Math.abs(x) + 1e-9) * 10) / 10;
+  return x < 0 && r !== 0 ? -r : r;
+}
+
+function mean(list) {
+  if (!list.length) return null;
+  return list.reduce((a, b) => a + b, 0) / list.length;
+}
+
+// Accepts "12.5" and "12,5". Returns a number or null.
+function parseNumber(text, min, max) {
+  const s = String(text ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(s)) return null;
+  const n = Number(s);
+  return n >= min && n <= max ? n : null;
+}
+
+function parseCm(text) {
+  const n = parseNumber(text, 0, MAX_CM);
+  return n === null ? null : round1(n);
+}
+
+function bestOfThree(tries) {
+  if (!Array.isArray(tries) || tries.length !== 3) return null;
+  const n = tries.map(parseCm);
+  return n.includes(null) ? null : Math.max(...n);
+}
+
+function isDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+}
+
+function daysBetween(a, b) {
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+}
+
+function addDays(date, n) {
+  return new Date(Date.parse(date + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+}
+
+function legStats(days, leg) {
+  const cm = days.map(d => d[leg].cm);
+  const deg = days.map(d => d[leg].deg).filter(x => typeof x === 'number');
+  const spread = round1(Math.max(...cm) - Math.min(...cm));
+  return { avg: mean(cm), spread, steady: spread <= STEADY_CM, deg: mean(deg), degDays: deg.length };
+}
+
+// Groups test days. A block is open for BLOCK_DAYS after its first day.
+function makeBlocks(tests) {
+  const groups = [];
+  for (const t of [...tests].sort((a, b) => a.date.localeCompare(b.date))) {
+    const g = groups[groups.length - 1];
+    if (g && daysBetween(g[0].date, t.date) <= BLOCK_DAYS) g.push(t);
+    else groups.push([t]);
+  }
+  return groups.map(days => ({
+    start: days[0].date, end: days[days.length - 1].date, n: days.length, days,
+    L: legStats(days, 'L'), R: legStats(days, 'R'),
+  }));
+}
+
+// Smallest change that is more than test error, for n1 against n2 test days.
+// Assumes that the errors of different days are independent.
+function limitCm(n1, n2) {
+  if (!(Number.isInteger(n1) && Number.isInteger(n2) && n1 > 0 && n2 > 0)) return null;
+  return ERR_CM * Math.sqrt((1 / n1 + 1 / n2) / 2);
+}
+
+// Both numbers are compared as shown on screen, so 1.1 is never "above 1.1".
+function compare(base, now, leg) {
+  const change = round1(now[leg].avg - base[leg].avg);
+  const limit = round1(limitCm(base.n, now.n));
+  let verdict = 'within';
+  if (!base[leg].steady || !now[leg].steady) verdict = 'unsteady';
+  else if (change > limit) verdict = 'more';
+  else if (change < -limit) verdict = 'less';
+  return { change, limit, verdict };
+}
+
+function leftRight(block) {
+  const diff = round1(block.L.avg - block.R.avg);
+  const deg = block.L.deg === null || block.R.deg === null ? null : round1(block.L.deg - block.R.deg);
+  return { diff, further: diff > 0 ? 'left' : diff < 0 ? 'right' : 'same', deg };
+}
+
+// What to do today. test: 'due' | 'doneToday' | 'later'; train: 'notYet' | 'train' | 'rest' | 'done'
+function plan(tests, logs, today) {
+  const blocks = makeBlocks(tests);
+  const last = blocks[blocks.length - 1];
+  const out = { test: 'due', testDay: 1, nextTest: null, first: blocks.length < 2, train: 'notYet' };
+  let open = false;
+  if (last) {
+    open = last.n < DAYS_WANTED && daysBetween(last.start, today) <= BLOCK_DAYS;
+    const next = addDays(last.end, RETEST_DAYS);
+    if (last.days.some(d => d.date === today)) { out.test = 'doneToday'; out.testDay = last.n; }
+    else if (open) out.testDay = last.n + 1;
+    else if (daysBetween(next, today) < 0) out.test = 'later';
+    else out.first = false;
+    if (!open) out.nextTest = next;
+  }
+  out.moreDays = open;
+  const ago = logs.map(l => daysBetween(l.date, today)).filter(d => d >= 0);
+  if (ago.includes(0)) out.train = 'done';
+  else if (!logs.length && (!last || (blocks.length === 1 && open))) out.train = 'notYet';
+  else if (ago.includes(1) || ago.filter(d => d < 7).length >= 3) out.train = 'rest';
+  else out.train = 'train';
+  return out;
+}
+
+// Checks imported or stored data. Returns clean data or throws an Error with a plain message.
+function cleanData(raw) {
+  const bad = m => { throw new Error(m); };
+  if (!raw || typeof raw !== 'object' || raw.app !== 'ankle-page') bad('This is not a file from the ankle page.');
+  if (raw.version !== 1) bad('This file comes from another version of the page.');
+  if (!Array.isArray(raw.tests) || !Array.isArray(raw.logs)) bad('The file is incomplete.');
+  const num = (x, min, max) => typeof x === 'number' && x >= min && x <= max;
+  const once = (list, what) => {
+    if (new Set(list.map(x => x.date)).size !== list.length) bad(`A ${what} date is in the file twice.`);
+    return list.sort((a, b) => a.date.localeCompare(b.date));
+  };
+  const leg = (l, date) => {
+    if (!l || !num(l.cm, 0, MAX_CM)) bad(`The test of ${date} has a wrong distance.`);
+    if (l.deg != null && !num(l.deg, 0, 90)) bad(`The test of ${date} has a wrong angle.`);
+    return { cm: l.cm, deg: l.deg ?? null };
+  };
+  const tests = raw.tests.map(t => {
+    if (!t || !isDate(t.date)) bad('A test has a wrong date.');
+    return { date: t.date, L: leg(t.L, t.date), R: leg(t.R, t.date) };
+  });
+  const logs = raw.logs.map(l => {
+    if (!l || !isDate(l.date)) bad('A training has a wrong date.');
+    if (l.kg != null && !num(l.kg, 0, 200)) bad(`The training of ${l.date} has a wrong weight.`);
+    return { date: l.date, calf: l.calf === true, stretch: l.stretch === true, kg: l.kg ?? null,
+      note: typeof l.note === 'string' ? l.note.slice(0, 500) : '' };
+  });
+  return { app: 'ankle-page', version: 1, tests: once(tests, 'test'), logs: once(logs, 'training') };
+}
+
+// Direction of "up" seen from the phone, from DeviceOrientation beta and gamma in degrees.
+function upVector(beta, gamma) {
+  const b = beta * Math.PI / 180, g = gamma * Math.PI / 180;
+  return [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)];
+}
+
+function angleBetween(u, v) {
+  const len = w => Math.hypot(...w);
+  const dot = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (len(u) * len(v));
+  return Math.acos(Math.min(1, Math.max(-1, dot))) * 180 / Math.PI;
+}
+
+// Averages samples. steady is false if the phone moved more than 2 degrees (assumed) from the mean.
+function averageUp(samples) {
+  if (samples.length < 3) return null;
+  const up = [0, 1, 2].map(i => mean(samples.map(s => s[i])));
+  return { up, steady: samples.every(s => angleBetween(s, up) <= 2) };
+}
+
+// Screens of the ankle page. Uses the functions of calc.mjs, which build.mjs puts above this code.
+const KEY = 'ankle-page', DRAFT = 'ankle-page-draft';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const pad = n => String(n).padStart(2, '0');
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const nice = iso => `${+iso.slice(8)} ${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+const cm = x => round1(x).toFixed(1) + ' cm';
+const deg = x => round1(x).toFixed(1) + '°';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const LEG = { L: 'left', R: 'right' };
+const empty = () => ({ app: 'ankle-page', version: 1, tests: [], logs: [] });
+
+// ---------- storage ----------
+let data = empty(), broken = null, screen = 'today';
+
+function load() {
+  let raw = null;
+  broken = null;
+  try { raw = localStorage.getItem(KEY); }
+  catch { data = empty(); return banner('This browser does not let the page save anything. Export your data before you close it.'); }
+  if (raw === null) { data = empty(); return banner(''); }
+  try { data = cleanData(JSON.parse(raw)); banner(''); }
+  catch {
+    data = empty(); broken = raw;
+    banner('Your saved data cannot be read. It was not changed. Open Data to save a copy, then import a good file or delete all.');
+  }
+}
+
+// Returns true if the change is stored. On failure it stays on screen only.
+function store(next) {
+  if (broken !== null) { toast('Not saved. See the message at the top.'); return false; }
+  data = next;
+  try { localStorage.setItem(KEY, JSON.stringify(data)); banner(''); return true; }
+  catch { banner('Could not save on this device. The new entry is lost when you close the page. Open Data and export now.'); return false; }
+}
+
+function banner(text) { $('#banner').innerHTML = text ? `<div class="card error">${esc(text)}</div>` : ''; }
+let toastTimer;
+function toast(text) {
+  $('#toast').innerHTML = `<span>${esc(text)}</span>`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').innerHTML = ''; }, 3500);
+}
+
+// ---------- layer: stop rules and questions ----------
+let onYes = null, before = null;
+function layer(html) {
+  before = document.activeElement;
+  $('#layer').innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="layer-title">${html}</div>`;
+  $('#layer').hidden = false;
+  $('#layer button').focus();
+}
+function closeLayer() { $('#layer').hidden = true; $('#layer').innerHTML = ''; onYes = null; if (before && before.focus) before.focus(); }
+function ask(title, text, yes, fn) {
+  layer(`<h2 id="layer-title">${esc(title)}</h2><p>${esc(text)}</p><button data-act="close">Cancel</button><button class="danger" data-act="yes">${esc(yes)}</button>`);
+  onYes = fn;
+}
+function stopRules() {
+  stopTimer(); cancelMeasure();
+  layer(`<h2 id="layer-title">Stop at once if you feel</h2>
+  <ul><li>pain or pinching in front of the ankle</li><li>sharp pain at the Achilles tendon</li><li>numbness or tingling</li><li>swelling</li><li>a sudden snap in the calf</li></ul>
+  <p><strong>Then stop testing and training and see a physiotherapist.</strong></p>
+  <p>Sore for more than 2 days? Do less next time.</p>
+  <p class="soft">This page is general training information. It does not find out what is wrong with an ankle.</p>
+  <button class="main" data-act="close">Close</button>`);
+}
+
+// ---------- today ----------
+function viewToday() {
+  const p = plan(data.tests, data.logs, todayIso()), cards = [];
+  const testBtn = main => `<button class="${main ? 'main' : ''}" data-go="test">Start the test</button>`;
+  if (p.test === 'due') {
+    cards.push(`<div class="card"><h2>${p.first ? 'First: find your starting point' : 'Time to test again'}</h2>
+      <div class="big">Test day ${p.testDay} of ${DAYS_WANTED}</div>
+      <p>${p.first ? 'How far can your knee reach over your foot? Test on three different days. The average is your starting point.' : 'Three different days again. Then you see if something changed.'}</p>
+      <p class="soft">About 5 minutes. You need a wall and a tape measure.${p.train === 'train' ? ' Test before you train.' : ''}</p>${testBtn(true)}</div>`);
+  } else if (p.test === 'doneToday') {
+    cards.push(`<div class="card"><h2>Test saved for today</h2><p>${p.moreDays
+      ? `That was day ${p.testDay} of ${DAYS_WANTED}. Do the next one on another day, within two weeks of the first.`
+      : `These test days are complete. Next test: around ${nice(p.nextTest)}.`}</p><button data-go="result">See the result</button></div>`);
+  }
+  const what = '<p>Slow calf raises 3 × 10 and bent-knee stretch 2 × 60 seconds, each leg. About 10 minutes.</p>';
+  if (p.train === 'train') cards.push(`<div class="card"><h2>${p.test === 'due' ? 'After the test' : 'Today'}</h2><div class="big">Training</div>${what}
+    <p class="soft">Playing volleyball? Train after it or on another day. No hard calf work the day before a match.</p>
+    <button class="${p.test === 'due' ? '' : 'main'}" data-go="train">Start training</button></div>`);
+  if (p.train === 'done') cards.push('<div class="card"><div class="big">Training done</div><p>Nothing more to do for your ankles today.</p><button data-go="train">Change today’s entry</button></div>');
+  if (p.train === 'rest') cards.push('<div class="card"><div class="big">Rest day</div><p>Three days a week are enough, with a day off in between.</p><button data-go="train">Open training anyway</button></div>');
+  if (p.train === 'notYet') cards.push('<div class="card"><h2>Training comes after that</h2><p>First the test days, then training on 3 days a week. That way you can compare later.</p></div>');
+  if (p.test === 'later') cards.push(`<p class="soft">Next test: around ${nice(p.nextTest)}, six weeks after the last one.</p>`);
+  return `<h1 tabindex="-1">Today</h1>${cards.join('')}`;
+}
+
+// ---------- test ----------
+const newDraft = () => ({ made: todayIso(), date: todayIso(), step: 0, L: ['', '', ''], R: ['', '', ''], degL: null, degR: null });
+let draft = newDraft();
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT));
+    if (d && d.made === todayIso() && isDate(d.date) && [0, 1, 2, 3].includes(d.step) && ['L', 'R'].every(k => Array.isArray(d[k]) && d[k].length === 3)) {
+      const angle = x => typeof x === 'number' && x >= 0 && x <= 90 ? x : null;
+      draft = { ...newDraft(), ...d, L: d.L.map(String), R: d.R.map(String), degL: angle(d.degL), degR: angle(d.degR) };
+    }
+  } catch { /* a lost draft is not important */ }
+}
+function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* same */ } }
+function clearDraft() { draft = newDraft(); try { localStorage.removeItem(DRAFT); } catch { /* same */ } }
+
+const PICTURE = `<svg viewBox="0 -32 320 206" role="img" aria-label="Side view: bare foot flat on the floor, knee touching the wall, distance measured from the big toe to the wall" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M280 -28V140M20 140H280"/><path stroke-width="13" opacity=".55" d="M170 132H233M184 124L271 12L178 -22"/>
+<path stroke="var(--main)" d="M240 152H280M240 146v12M280 146v12"/><g fill="currentColor" stroke="none" font-size="14"><text x="232" y="172">measure</text><text x="88" y="128">heel down</text><text x="110" y="42">knee touches wall</text></g></svg>`;
+
+function viewTest() {
+  if (angleOpen) return viewAngle();
+  const s = draft.step;
+  if (s === 0) return `<h1 tabindex="-1">Knee-to-wall test</h1>${data.tests.some(t => t.date === todayIso()) ? '<div class="card"><p>You already saved a test today. One a day is enough. A new one replaces it.</p></div>' : ''}<div class="card">${PICTURE}
+    <p>You find the largest distance from the wall where your knee still touches it <strong>and your heel stays down</strong>.</p></div>
+    <div class="card"><h2>Get ready</h2><ol><li>Take off shoes and socks.</li><li>Lay a tape measure on the floor. Zero is at the wall.</li><li>Put a strip of paper under your heel. If it slides out, your heel came up.</li><li>Walk around for 2 minutes. Do not stretch before.</li></ol>
+    <p class="soft">Best at the same time of day each time.</p><button class="main" data-act="next">Ready: left leg</button></div>`;
+  if (s === 3) return viewReview();
+  const k = s === 1 ? 'L' : 'R';
+  return `<h1 tabindex="-1">${k === 'L' ? 'Left' : 'Right'} leg <span class="soft">(${s} of 2)</span></h1>
+    <div class="card">${PICTURE}<ol><li>Big toe on the tape, about 5 cm from the wall. Foot straight.</li><li>Push your knee straight over the second toe to the wall. Heel stays down.</li><li>It touches? Move the foot 1 cm back and repeat. It does not touch? Move closer.</li><li>Write down the last distance that worked. That is one try.</li></ol></div>
+    <div class="card"><h2>Three tries, in cm</h2><div class="three">${[0, 1, 2].map(i => `<label>Try ${i + 1}<input id="try${i}" data-try="${k}${i}" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(draft[k][i])}"></label>`).join('')}</div>
+    <p class="soft">From big toe to wall, for example 9.5. The best one counts. Heel came up? Do that try again.</p><p class="error" id="err" role="alert"></p>
+    <button class="main" data-act="next">${k === 'L' ? 'Next: right leg' : 'Check and save'}</button><button data-act="back">Back</button></div>`;
+}
+
+function viewReview() {
+  const box = k => `<div><h2>${k === 'L' ? 'Left' : 'Right'}</h2><div class="big">${cm(bestOfThree(draft[k]) ?? 0)}</div><p class="soft">Tries: ${draft[k].map(t => esc(parseCm(t) ?? '?')).join(' · ')}${draft['deg' + k] === null ? '' : `<br>Angle: ${deg(draft['deg' + k])}`}</p></div>`;
+  const far = ['L', 'R'].some(k => { const n = draft[k].map(parseCm); return Math.max(...n) - Math.min(...n) > STEADY_CM; });
+  const same = data.tests.some(t => t.date === draft.date);
+  return `<h1 tabindex="-1">Check and save</h1><div class="card"><div class="two">${box('L')}${box('R')}</div>
+    ${far ? '<p class="error">Your tries are more than 2 cm apart. Is there a typing mistake?</p>' : ''}
+    <label>Test day<input type="date" id="testDate" max="${todayIso()}" value="${draft.date}"></label>
+    <p id="sameDay" ${same ? '' : 'hidden'}>There is already a test on this day. Saving replaces it.</p><p class="error" id="err" role="alert"></p>
+    <button class="main" data-act="saveTest">Save</button><button data-act="back">Back</button></div>
+    <div class="card"><h2>Optional: angle with the phone</h2><p>Not needed. The centimetres are what counts.</p><button data-act="openAngle">Measure the angle too</button></div>`;
+}
+
+function testNext() {
+  if (draft.step === 1 || draft.step === 2) {
+    const tries = draft[draft.step === 1 ? 'L' : 'R'], i = tries.findIndex(t => parseCm(t) === null);
+    if (i >= 0) {
+      $('#err').textContent = tries[i].trim() ? `Try ${i + 1}: enter a number from 0 to ${MAX_CM}.` : `Try ${i + 1} is still empty.`;
+      return $('#try' + i).focus();
+    }
+  }
+  draft.step++; saveDraft(); render(true);
+}
+
+function saveTest() {
+  if (!isDate(draft.date) || draft.date > todayIso()) { $('#err').textContent = 'Choose today or an earlier day.'; return; }
+  const L = bestOfThree(draft.L), R = bestOfThree(draft.R);
+  if (L === null || R === null) { draft.step = L === null ? 1 : 2; return render(true); }
+  const entry = { date: draft.date, L: { cm: L, deg: draft.degL }, R: { cm: R, deg: draft.degR } };
+  if (broken !== null) return toast('Not saved. See the message at the top.');
+  if (store(cleanData({ ...data, tests: [...data.tests.filter(t => t.date !== entry.date), entry] }))) toast('Test saved');
+  clearDraft(); go('result');
+}
+
+// ---------- angle with the phone ----------
+let angleOpen = false, sensor = 'off', sensorMsg = '', lastUp = null, zero = null, measuring = null;
+function onOrientation(e) {
+  if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
+  lastUp = upVector(e.beta, e.gamma);
+  if (measuring && Date.now() >= measuring.from) measuring.samples.push(lastUp);
+  if (sensor === 'wait') { sensor = 'on'; if (screen === 'test' && angleOpen) render(); }
+}
+async function startSensor() {
+  const fail = m => { sensor = 'fail'; sensorMsg = m; if (screen === 'test' && angleOpen) render(); };
+  const E = window.DeviceOrientationEvent;
+  if (!E) return fail('This browser cannot read the angle.');
+  if (window.isSecureContext === false) return fail('The browser only gives the angle to pages opened from the device or over https.');
+  if (typeof E.requestPermission === 'function') {
+    try { if (await E.requestPermission() !== 'granted') return fail('You did not allow the motion sensor. Close this tab and open the page again to be asked once more.'); }
+    catch { return fail('The motion sensor could not be started.'); }
+  }
+  if (!angleOpen) return;
+  sensor = 'wait'; render();
+  window.addEventListener('deviceorientation', onOrientation);
+  setTimeout(() => { if (sensor === 'wait') { stopSensor(); fail('No angle arrives. This device may have no sensor, or motion sensors are blocked in the browser’s site settings.'); } }, 2500);
+}
+function stopSensor() { cancelMeasure(); window.removeEventListener('deviceorientation', onOrientation); sensor = 'off'; lastUp = null; zero = null; }
+function cancelMeasure() { if (measuring) { clearInterval(measuring.id); measuring = null; if (screen === 'test' && angleOpen) render(); } }
+
+// Counts down 5 seconds, then averages 1.5 seconds. what: 'zero', 'L' or 'R'
+function measure(what) {
+  if (measuring) return;
+  sound(0); sensorMsg = '';
+  const from = Date.now() + 5000;
+  measuring = { what, from, samples: [], id: setInterval(() => {
+    const left = Math.ceil((from - Date.now()) / 1000), el = $('#count');
+    if (el) el.textContent = left > 0 ? left : 'Hold still';
+    if (Date.now() < from + 1500) return;
+    const m = measuring; clearInterval(m.id); measuring = null;
+    finishMeasure(what, averageUp(m.samples)); buzz([200]); render();
+  }, 100) };
+  render();
+}
+function finishMeasure(what, got) {
+  if (!got) { sensorMsg = 'No angle arrived. Please try again.'; return; }
+  if (!got.steady) { sensorMsg = 'The phone moved. Please try again and hold it still.'; return; }
+  if (what === 'zero') {
+    if (Math.min(angleBetween(got.up, [0, 1, 0]), angleBetween(got.up, [0, -1, 0])) > 20) { sensorMsg = 'The phone was not upright. Hold its long side against the wall.'; return; }
+    zero = got.up; return;
+  }
+  const a = round1(angleBetween(zero, got.up));
+  if (a > 60) { sensorMsg = `${deg(a)} is too much for a shin. Set zero again and repeat.`; return; }
+  draft['deg' + what] = a; saveDraft();
+}
+function viewAngle() {
+  let body;
+  if (sensor === 'off') body = '<p>The page reads how far your shin leans forward. Your browser may ask for permission.</p><button class="main" data-act="startSensor">Turn on the angle sensor</button>';
+  else if (sensor === 'wait') body = '<p>Waiting for the sensor …</p>';
+  else if (sensor === 'fail') body = `<p class="error">${esc(sensorMsg)}</p><p>No problem: your test in cm is complete without it.</p><button data-act="startSensor">Try again</button>`;
+  else if (measuring) body = `<div class="clock" id="count">5</div><p class="phase">${measuring.what === 'zero' ? 'Phone on the wall' : `Phone on the ${LEG[measuring.what]} shin`}</p><p>Hold still until you feel a buzz or hear a beep.</p><button data-act="cancelMeasure">Cancel</button>`;
+  else if (!zero) body = '<h2>1. Set zero</h2><p>Hold the phone upright with one <strong>long side edge</strong> flat against an upright wall. Use the edge without buttons.</p><button class="main" data-act="measure" data-what="zero">Set zero (5 seconds)</button>';
+  else body = `<h2>2. Measure</h2><p>Stand as in your best try: knee at the wall, heel down. Put the <strong>same edge</strong> of the phone along the front of your shin, in the middle.</p>
+    ${['L', 'R'].map(k => `<button class="${draft['deg' + k] === null ? 'main' : ''}" data-act="measure" data-what="${k}">${k === 'L' ? 'Left' : 'Right'} shin${draft['deg' + k] === null ? ' (5 seconds)' : `: ${deg(draft['deg' + k])}, again?`}</button>`).join('')}<button data-act="zeroAgain">Set zero again</button>`;
+  return `<h1 tabindex="-1">Angle with the phone</h1><div class="card">${body}${sensor === 'on' && sensorMsg ? `<p class="error" role="alert">${esc(sensorMsg)}</p>` : ''}</div><button data-act="closeAngle">Back to saving</button>`;
+}
+
+// ---------- result ----------
+function viewResult() {
+  const blocks = makeBlocks(data.tests);
+  if (!blocks.length) return '<h1 tabindex="-1">Result</h1><div class="card"><p>No test yet. After the first test you see your numbers here.</p><button class="main" data-go="test">Start the test</button></div>';
+  const base = blocks[0], now = blocks[blocks.length - 1], many = blocks.length > 1, lr = leftRight(now);
+  const leg = k => {
+    const s = now[k];
+    let text;
+    if (many) {
+      const r = compare(base, now, k), sign = r.change > 0 ? '+' : r.change < 0 ? '−' : '';
+      const say = {
+        more: `<strong>Real change: more range.</strong> ${cm(Math.abs(r.change))} is above the test error of ${cm(r.limit)}.`,
+        less: `<strong>Real change: less range.</strong> ${cm(Math.abs(r.change))} is above the test error of ${cm(r.limit)}.`,
+        within: `<strong>No clear change.</strong> It would have to be more than ${cm(r.limit)}. A small gain can hide below that.`,
+        unsteady: `<strong>The test is not steady yet.</strong> Your ${s.steady ? 'starting' : 'latest'} test days are ${cm(s.steady ? base[k].spread : s.spread)} apart. So there is no verdict for this leg.`,
+      }[r.verdict];
+      text = `<p>Start: ${cm(base[k].avg)}<br>Change: <strong>${sign}${cm(Math.abs(r.change))}</strong></p><p class="verdict">${say}</p>`;
+    } else text = s.steady ? '' : `<p class="verdict"><strong>The test is not steady yet.</strong> Your days are ${cm(s.spread)} apart.</p>`;
+    return `<div class="card"><h2>${k === 'L' ? 'Left' : 'Right'} leg</h2><div class="big">${cm(s.avg)}</div><p class="soft">${now.n === 1 ? 'one test day' : `average of ${now.n} test days`}${s.deg === null ? '' : `, angle ${deg(s.deg)}`}</p>${text}</div>`;
+  };
+  const shaky = blocks.some(b => !b.L.steady || !b.R.steady);
+  const p = plan(data.tests, data.logs, todayIso());
+  const status = now.n < DAYS_WANTED && p.moreDays ? `Day ${now.n} of ${DAYS_WANTED}. More days make the result safer.`
+    : many ? '' : `This is your starting point. Test again around ${nice(p.nextTest)}.`;
+  return `<h1 tabindex="-1">Result</h1>${status ? `<p>${status}</p>` : ''}${leg('L')}${leg('R')}
+    ${shaky ? '<div class="card"><h2>Make it steadier</h2><p>Same time of day, bare foot, foot straight, heel on the paper strip. Typing mistake? Delete that day below and enter it again.</p></div>' : ''}
+    <div class="card"><h2>Left against right</h2><p>${lr.further === 'same' ? 'Both legs are the same.' : `The ${lr.further} leg reaches ${cm(Math.abs(lr.diff))} further.`}${lr.deg === null ? '' : ` Angle difference: ${deg(Math.abs(lr.deg))}; ${Math.abs(lr.deg) > LEG_DEG ? 'more than' : 'within'} the test error of ${deg(LEG_DEG)} known for one session.`}</p><p class="soft">A difference between legs is common and no alarm.</p></div>
+    <div class="card"><details><summary>What does “real change” mean?</summary><p>No test is exact. Between two single days, up to 1.9 cm can be chance. Averages are safer: with three days each time, the limit is 1.1 cm.${many ? ` You have ${plural(base.n, 'day')} at the start and ${now.n} now, so your limit is ${cm(limitCm(base.n, now.n))}.` : ''}</p>
+    <p>The 1.9 cm comes from a study with a trained tester. The rest is calculated and assumes that the days do not influence each other. The page rounds to 0.1 cm.</p>
+    <p>“Real” only means more than test error. It does not say why. In one study, people without training also gained 0.5 cm in 6 weeks.</p></details></div>
+    <div class="card"><h2>All test days</h2><p class="soft">Days within two weeks of the first one are averaged together.</p>${[...blocks].reverse().map(b => `<h2>${b === base ? 'Start' : `Test from ${nice(b.start)}`}</h2>${b.days.map(t => `<div class="row"><span>${nice(t.date)}<br><span class="soft">Left ${cm(t.L.cm)} · Right ${cm(t.R.cm)}</span></span><button class="small danger" data-act="delTest" data-date="${t.date}" aria-label="Delete test of ${nice(t.date)}">Delete</button></div>`).join('')}`).join('')}</div>`;
+}
+
+// ---------- training ----------
+const SETS = [1, 2, 3].flatMap(n => ['L', 'R'].map(k => ({ type: 'calf', n, k }))).concat([1, 2].flatMap(n => ['L', 'R'].map(k => ({ type: 'stretch', n, k }))));
+const setName = s => `${s.type === 'calf' ? 'Calf' : 'Stretch'} ${s.n}, ${LEG[s.k]}`;
+const LEAD = 5, WORK = 60; // calf: 10 repetitions of 6 seconds
+let setsDone = SETS.map(() => false), cur = 0, timer = null, form = null, audio = null, wake = null, soundOn = true;
+
+function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch { /* not supported */ } sound(pattern[0] >= 200 ? 0.35 : 0.08); }
+function sound(sec) {
+  if (!soundOn) return;
+  try {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    audio = audio || new A(); audio.resume();
+    if (!sec) return;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 660; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + sec);
+  } catch { /* no sound */ }
+}
+function startTimer() {
+  sound(0);
+  timer = { t0: Date.now(), phase: '', id: setInterval(tick, 100) };
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (timer) wake = w; else w.release(); }, () => {}); } catch { /* screen may turn off */ }
+  render(); tick();
+}
+function stopTimer() {
+  if (!timer) return;
+  clearInterval(timer.id); timer = null;
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  if (screen === 'train') render();
+}
+function phaseAt(type, t) { // t: seconds since start
+  if (t < LEAD) return { name: 'Get ready', num: Math.ceil(LEAD - t) };
+  const w = t - LEAD;
+  if (type === 'stretch') return { name: 'Hold, heel down', num: Math.ceil(WORK - w) };
+  const r = w % 6, rep = Math.floor(w / 6) + 1;
+  return { name: r < 1 ? 'Up' : r < 4 ? 'Slowly down' : 'Pause low', num: rep, rep: true };
+}
+function tick() {
+  if (!timer) return;
+  const t = (Date.now() - timer.t0) / 1000;
+  if (t >= LEAD + WORK) {
+    setsDone[cur] = true; buzz([400, 150, 400]);
+    const next = setsDone.findIndex((d, i) => !d && i > cur);
+    cur = next >= 0 ? next : Math.max(0, setsDone.indexOf(false));
+    return stopTimer();
+  }
+  const p = phaseAt(SETS[cur].type, t);
+  if (p.name !== timer.phase) { if (timer.phase) buzz([timer.phase === 'Get ready' ? 300 : 60]); timer.phase = p.name; const el = $('#phase'); if (el) el.textContent = p.name; }
+  const c = $('#clock'); if (c) c.textContent = p.rep ? `${p.num}/10` : p.num;
+}
+function trainForm() {
+  const today = data.logs.find(l => l.date === todayIso()), last = data.logs[data.logs.length - 1];
+  return { date: todayIso(), calf: today ? today.calf : true, stretch: today ? today.stretch : true, kg: String((today || last || {}).kg ?? ''), note: today ? today.note : '' };
+}
+function viewTrain() {
+  if (!form || form.date !== todayIso()) form = trainForm();
+  const s = SETS[cur], all = !setsDone.includes(false), saved = data.logs.some(l => l.date === todayIso());
+  const how = s.type === 'calf'
+    ? '<p>Ball of the foot on a step, one leg, knee straight. Hold on to the wall. 1 second up, 3 down, 2 at the bottom.</p><p class="soft">First week: 2 sets are enough. Too easy? Hold a dumbbell. This replaces your other calf raises.</p>'
+    : '<p>Foot flat, heel down. Push your bent knee over the second toe. Strong but bearable.</p>';
+  const clock = timer ? '<div class="clock" id="clock">5</div><p class="phase" id="phase">Get ready</p><button data-act="stopTimer">Stop timer</button>'
+    : all ? '<p class="phase">All sets done</p>' : `<button class="main" data-act="startTimer">Start timer: ${s.type === 'calf' ? 'calf raises' : 'stretch'}, set ${s.n}, ${LEG[s.k]}</button>`;
+  return `<h1 tabindex="-1">Training</h1>${plan(data.tests, data.logs, todayIso()).train === 'notYet' ? '<p>Best to finish your three test days first. Then you can compare later.</p>' : ''}
+    <div class="card"><h2>${s.type === 'calf' ? 'Slow calf raises, 3 × 10' : 'Bent-knee stretch, 2 × 60 seconds'}</h2>${how}${clock}
+    <label class="check"><input type="checkbox" data-act="sound" ${soundOn ? 'checked' : ''}>Beep as well as vibrate</label></div>
+    ${timer ? '' : `<details class="card"><summary>All sets (${setsDone.filter(Boolean).length} of ${SETS.length} timed)</summary><div class="sets">${SETS.map((x, i) => `<button data-act="pick" data-i="${i}" aria-pressed="${i === cur}">${setsDone[i] ? '✓ ' : ''}${setName(x)}</button>`).join('')}</div></details>`}
+    <div class="card"><h2>${saved ? 'Today is saved' : 'Finished?'}</h2><p class="soft">The timer is optional. One tap on Done is enough.</p>
+    <label>Extra weight in kg<input data-form="kg" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="none" value="${esc(form.kg)}"></label>
+    <label>Note<textarea data-form="note" rows="2" maxlength="500" placeholder="optional">${esc(form.note)}</textarea></label>
+    <label class="check"><input type="checkbox" data-form="calf" ${form.calf ? 'checked' : ''}>Calf raises</label><label class="check"><input type="checkbox" data-form="stretch" ${form.stretch ? 'checked' : ''}>Stretch</label>
+    <p class="error" id="err" role="alert"></p><button class="main" data-act="done">${saved ? 'Save changes' : 'Done, save training'}</button></div>
+    ${data.logs.length ? `<div class="card"><h2>Your training days</h2>${[...data.logs].reverse().map(l => `<div class="row"><span>${nice(l.date)}<br><span class="soft">${[l.calf && 'calf raises', l.stretch && 'stretch', l.kg && `${l.kg} kg`].filter(Boolean).join(' · ')}${l.note ? `<br>${esc(l.note)}` : ''}</span></span><button class="small danger" data-act="delLog" data-date="${l.date}" aria-label="Delete training of ${nice(l.date)}">Delete</button></div>`).join('')}</div>` : ''}`;
+}
+function trainDone() {
+  const kg = form.kg.trim() === '' ? null : parseNumber(form.kg, 0, 200);
+  if (form.kg.trim() !== '' && kg === null) { $('#err').textContent = 'Weight: enter a number from 0 to 200, or leave it empty.'; return; }
+  if (!form.calf && !form.stretch) { $('#err').textContent = 'Tick what you did.'; return; }
+  if (broken !== null) return toast('Not saved. See the message at the top.');
+  const entry = { date: todayIso(), calf: form.calf, stretch: form.stretch, kg, note: form.note.trim() };
+  stopTimer();
+  if (store(cleanData({ ...data, logs: [...data.logs.filter(l => l.date !== entry.date), entry] }))) toast('Training saved');
+  form = null; setsDone = SETS.map(() => false); cur = 0; go('today');
+}
+
+// ---------- data ----------
+function viewData() {
+  return `<h1 tabindex="-1">Data</h1><div class="card"><p>${plural(data.tests.length, 'test day')} and ${plural(data.logs.length, 'training day')}. They are stored only in this browser on this device. Nothing is sent anywhere.</p>
+    <p class="soft">Phone and tablet do not share data. If you clear the browser data, it is gone. Export a copy now and then.</p></div>
+    <div class="card"><h2>Keep a copy</h2><button class="main" data-act="export">${broken === null ? 'Export to a file' : 'Save a copy of the unreadable data'}</button></div>
+    <div class="card"><h2>Bring data back</h2><label>Choose an exported file<input type="file" id="file" accept=".json,application/json"></label><p class="error" id="err" role="alert"></p><p class="soft">It replaces what is on this device. You are asked first.</p></div>
+    <div class="card"><h2>Delete</h2><button class="danger" data-act="delAll">Delete all data</button></div>`;
+}
+function exportData() {
+  try {
+    const url = URL.createObjectURL(new Blob([broken === null ? JSON.stringify(data, null, 1) : broken], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `ankle-${todayIso()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('File created. Look in your downloads.');
+  } catch { toast('The file could not be created.'); }
+}
+async function importFile(file) {
+  if (!file) return;
+  let next;
+  try {
+    let raw;
+    try { raw = JSON.parse(await file.text()); } catch { throw new Error('This file cannot be read.'); }
+    next = cleanData(raw);
+  } catch (e) { const el = $('#err'); if (el) el.textContent = `${e.message} Nothing was changed.`; return; }
+  ask('Replace the data on this device?', `The file has ${plural(next.tests.length, 'test day')} and ${plural(next.logs.length, 'training day')}. This device has ${data.tests.length} and ${data.logs.length}. What is here now will be gone.`, 'Replace', () => {
+    broken = null; form = null; if (store(next)) toast('Data imported'); render();
+  });
+}
+function deleteAll() {
+  ask('Delete everything?', 'All tests and training days on this device will be gone. This cannot be undone.', 'Delete all', () => {
+    try { localStorage.removeItem(KEY); } catch { return toast('The browser did not allow deleting.'); }
+    data = empty(); broken = null; form = null; clearDraft(); banner(''); toast('All data deleted'); render();
+  });
+}
+const without = (list, date) => ({ ...data, [list]: data[list].filter(x => x.date !== date) });
+
+// ---------- start ----------
+const VIEWS = { today: viewToday, test: viewTest, result: viewResult, train: viewTrain, data: viewData };
+function render(top) {
+  $('#main').innerHTML = VIEWS[screen]();
+  document.querySelectorAll('nav button').forEach(b => { if (b.dataset.go === screen) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (top) { window.scrollTo(0, 0); $('h1').focus({ preventScroll: true }); }
+}
+function go(name) {
+  stopTimer();
+  if (angleOpen) { angleOpen = false; stopSensor(); }
+  if (draft.made !== todayIso()) clearDraft();
+  screen = name; render(true);
+}
+const ACTS = {
+  stopRules, close: closeLayer, yes: () => { const f = onYes; closeLayer(); if (f) f(); },
+  next: testNext, back: () => { draft.step--; saveDraft(); render(true); }, saveTest,
+  openAngle: () => { angleOpen = true; sensor = 'off'; sensorMsg = ''; render(true); },
+  closeAngle: () => { angleOpen = false; stopSensor(); render(true); },
+  startSensor, cancelMeasure, measure: el => measure(el.dataset.what), zeroAgain: () => { zero = null; render(); },
+  startTimer, stopTimer, pick: el => { cur = +el.dataset.i; setsDone[cur] = false; render(true); },
+  sound: el => { soundOn = el.checked; }, done: trainDone,
+  export: exportData, delAll: deleteAll,
+  delTest: el => ask('Delete this test?', `Test of ${nice(el.dataset.date)}.`, 'Delete', () => { store(without('tests', el.dataset.date)); render(); }),
+  delLog: el => ask('Delete this training?', `Training of ${nice(el.dataset.date)}.`, 'Delete', () => { store(without('logs', el.dataset.date)); form = null; render(); }),
+};
+document.addEventListener('click', e => {
+  if (e.target.id === 'layer') return closeLayer();
+  const el = e.target.closest('[data-go],[data-act]');
+  if (!el) return;
+  if (el.dataset.go) go(el.dataset.go); else ACTS[el.dataset.act](el);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#layer').hidden) closeLayer(); });
+document.addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.try) { draft[d.try[0]][+d.try[1]] = e.target.value; saveDraft(); $('#err').textContent = ''; }
+  if (d.form) form[d.form] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (e.target.id === 'testDate') { draft.date = e.target.value; saveDraft(); $('#sameDay').hidden = !data.tests.some(t => t.date === draft.date); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'file') { importFile(e.target.files[0]); e.target.value = ''; } });
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); form = null; if (!timer && !measuring) render(); } });
+let shownDay = todayIso();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && shownDay !== todayIso()) { shownDay = todayIso(); if (!timer && !measuring) go(screen); } });
+
+load(); loadDraft(); render();
+
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
