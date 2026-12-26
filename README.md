@@ -15,6 +15,8 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 
 **Gym** (`gym/`) is a third installable app: a workout logger with per-muscle recovery estimates. It does not use the private repo or the token; its data stays on the device. See `gym/README.md`.
 
+**Ankles** (`ankle/`) is a fourth installable app: a knee-to-wall test with an honest verdict and a short training log. No token, no network, data stays on the device. It is built in the private repo `motion-trainer` (`app/ankle`); change it there and copy it here.
+
 Tests: `npm install --include=dev && npm test` (fake GitHub, voice and microphone; layout is not tested).
 
 This repo holds only the app code. The cards, problems and every attempt live in a separate **private** GitHub repo, read and written with a fine-grained token stored on the device. Claude calls go straight from the device to the Anthropic API with your own key.
