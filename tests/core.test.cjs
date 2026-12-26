@@ -67,3 +67,17 @@ test('notes: tables, nested lists, boxes and wiki links', () => {
   assert.match(h, /<td>name<\/td><td><strong>2<\/strong><\/td>/); assert.match(h, /<li>one\n<ul><li>two\n<\/li><\/ul>/); assert.match(h, /☐ three/); assert.match(h, /<ol><li>first/); assert.match(h, /end Deep note/);
   for (const t of ['ul', 'ol', 'li', 'p', 'table']) assert.equal((h.match(new RegExp('<' + t + '[ >]', 'g')) || []).length, (h.match(new RegExp('</' + t + '>', 'g')) || []).length, t);
 });
+const PR = require('../pron-core.js'), AU = require('node:path').join(__dirname, '../audio/ja/');
+test('Japanese recordings: every phrase has both voices, both speeds and beat times', () => {
+  const fs = require('node:fs'), m = JSON.parse(fs.readFileSync(AU + 'moras.json', 'utf8'));
+  for (const p of JA.PHRASES) for (const v of ['k', 'm']) { for (const s of ['', '-slow']) assert.ok(fs.statSync(`${AU}${p.id}-${v}${s}.mp3`).size > 3000); assert.ok(m[p.id][v].length >= 3 && m[p.id][v].every((q, i, a) => q[2] > q[1] && (!i || Math.abs(q[1] - a[i - 1][2]) < .01)), p.id); }
+});
+test('pronunciation: finds pitch, spots a flat voice, copes with silence', () => {
+  /* A made-up voice: a rich tone per beat whose colour also changes, so that beats can be lined up. */
+  const voice = (st, base, beat, rate = 24000) => { const x = new Float32Array(Math.round((st.length * beat + .5) * rate)); let ph = 0; for (let i = 0; i < x.length; i++) { const t = i / rate - .25, k = Math.floor(t / beat); if (k < 0 || k >= st.length) continue; ph += base * 2 ** (st[k] / 12) / rate; const f = [700, 350, 500, 900, 400][k % 5]; for (let h = 1; h < 20; h++) x[i] += Math.sin(2 * Math.PI * h * ph) * .05 / h * (1 + 6 * Math.exp(-(((h * base - f) / 200) ** 2))); } return x; };
+  const st = [-4, 0, 3, 3, -3], morae = st.map((s, i) => ['x', .25 + i * .15, .4 + i * .15, Math.log(200) + s * Math.LN2 / 12, i === 3 ? 1 : 0]), model = { x: voice(st, 200, .15), rate: 24000, morae };
+  for (const base of [95, 120, 220, 320]) { const f = [...PR.pitch(PR.resample(voice([0, 0, 0, 0, 0], base, .15), 24000)).f0].filter(Boolean); f.sort((a, b) => a - b); assert.ok(Math.abs(f[f.length >> 1] / base - 1) < .03, base + ' ' + f[f.length >> 1]); }
+  const good = PR.compare(model, voice(st, 110, .19), 24000), flat = PR.compare(model, voice([0, 0, .3, 0, 0], 110, .19), 24000);
+  assert.ok(good.ok && good.same > .8 && good.size > .7, JSON.stringify([good.same, good.size])); assert.match(PR.verdict(good).title, /by ear/); assert.match(PR.verdict(flat).title, /flatter/);
+  assert.equal(PR.compare(model, new Float32Array(24000), 24000).ok, false); assert.match(PR.verdict({ ok: false, why: 'quiet' }).title, /could not hear/);
+});

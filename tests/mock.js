@@ -25,5 +25,6 @@
   };
   M.Utt = window.SpeechSynthesisUtterance = function (t) { this.text = t; };
   M.synth = { speak(u) { M.said.push(u.text); setTimeout(() => u.onend && u.onend(), 20); }, cancel() {} }; Object.defineProperty(window, 'speechSynthesis', { value: M.synth });
+  M.played = []; window.Audio = function (src) { this.play = () => { M.played.push(src); setTimeout(() => M.audioFails ? this.onerror && this.onerror() : this.onended && this.onended(), 15); return Promise.resolve(); }; this.pause = () => {}; };
   M.Rec = window.SpeechRecognition = window.webkitSpeechRecognition = function () { this.start = () => setTimeout(() => { const t = M.heard.shift(); if (t && this.onresult) this.onresult({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); setTimeout(() => this.onend && this.onend(), 30); }, 30); this.abort = () => {}; };
 })();

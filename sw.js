@@ -1,7 +1,7 @@
 /* Offline support. App files: network first, cached copy when offline.
    MathJax and icons: cache first. Requests to GitHub and Anthropic are never cached. */
-const CACHE = 'study-1.10.1';
-const CORE = ['./', 'index.html', 'feed.html', 'desk.html', 'papers.html', 'plan.html', 'drill.html', 'walk.html', 'walk-core.js', 'walk-ja.js', 'notes.html', 'notes-core.js', 'hub.js', 'bridge.js', 'manifest.webmanifest',
+const CACHE = 'study-1.11.0';
+const CORE = ['./', 'index.html', 'feed.html', 'desk.html', 'papers.html', 'plan.html', 'drill.html', 'walk.html', 'walk-core.js', 'walk-ja.js', 'pron-core.js', 'audio/ja/moras.json', 'notes.html', 'notes-core.js', 'hub.js', 'bridge.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'vendor/mathjax/tex-svg.js'];
 
 self.addEventListener('install', e => {

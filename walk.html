@@ -11,6 +11,10 @@ h1 { font-size:1.35rem; margin:4px 0 0; } p { margin:0; } .note { color:var(--mu
 .panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:10px; }
 #phase { font-weight:600; } #title { font-size:1.2rem; font-weight:600; }
 #model { font-size:1.35rem; } #model small { display:block; color:var(--muted); font-size:.95rem; }
+select { font:inherit; min-height:48px; padding:8px 12px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); width:100%; }
+#chart svg { display:block; width:100%; height:auto; } #chart text { fill:var(--muted); font:12px system-ui,sans-serif; } .lm { stroke:var(--muted); fill:none; stroke-width:3; stroke-dasharray:2 6; stroke-linecap:round; } .ly { stroke:var(--accent); fill:none; stroke-width:3; stroke-linecap:round; } .dm { fill:var(--muted); } .dy { fill:var(--accent); }
+.key { display:flex; gap:16px; font-size:.88rem; color:var(--muted); } .key i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; } #tips { margin:0; padding-left:20px; } #verdict { font-weight:600; }
+#plist { display:grid; gap:8px; margin-top:10px; } #plist button { text-align:left; } summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:600; }
 #heard { min-height:3em; color:var(--muted); overflow-wrap:anywhere; }
 button { font:inherit; min-height:52px; padding:10px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
 button.primary { background:var(--ink); color:var(--surface); border-color:var(--ink); font-weight:600; }
@@ -24,21 +28,35 @@ button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     <p id="count"></p>
     <button id="start" class="primary" type="button">Start 5 cards</button>
     <button id="start-ja" type="button">Japanese: 5 phrases</button>
-    <p class="note" id="ja-support" hidden></p>
+    <label class="note">Japanese voice<select id="voice"><option value="k">Takehiro (male)</option><option value="m">Metan (female)</option></select></label>
+    <details id="practise"><summary>Check my pronunciation ▾</summary><p class="note">Pick a phrase, record it and compare it with the model. Your recording stays on this phone and is not saved.</p><div id="plist"></div></details>
     <p class="note" id="support"></p>
-    <p class="note">Keep the screen on: phones stop the microphone when they lock. Your voice is turned into text by your browser's speech service (Google's in Chrome). The app stores your rating, not your answer. Japanese ratings stay on this device.</p>
+    <p class="note">Keep the screen on: phones stop the microphone when they lock. Your voice is turned into text by your browser's speech service (Google's in Chrome). The app stores your rating, not your answer. Japanese ratings stay on this device. The Japanese recordings are computer voices: VOICEVOX:玄野武宏 and VOICEVOX:四国めたん.</p>
   </section>
   <section id="run" class="panel" hidden aria-live="polite">
     <p class="note" id="progress"></p><p id="title"></p><p id="phase"></p><p id="heard"></p><p id="model" lang="ja" hidden></p>
     <button id="done" class="big" type="button" hidden>I'm done answering</button>
     <div class="row" id="rate" hidden><button id="again" class="big" type="button">Again</button><button id="good" class="big" type="button">Got it</button></div>
+    <button id="cmp-open" type="button" hidden>How did I sound?</button>
     <div class="row"><button id="skip" type="button">Skip</button><button id="stop" type="button">Stop</button></div>
     <p class="note" id="words"></p>
+  </section>
+  <section id="cmp" class="panel" hidden>
+    <p id="ctitle" class="note"></p><p id="cja" lang="ja" style="font-size:1.35rem"></p><p id="csteps"></p>
+    <div class="row"><button id="c-model" type="button">Hear the model</button><button id="c-slow" type="button">Slowly</button></div>
+    <button id="c-rec" class="primary big" type="button">Record me</button>
+    <p id="verdict" aria-live="polite"></p>
+    <div id="chart"></div><p class="key" id="ckey" hidden><span><i style="background:var(--muted)"></i>Model</span><span><i style="background:var(--accent)"></i>You</span></p>
+    <ul id="tips"></ul>
+    <button id="c-both" type="button" hidden>Hear the model, then me</button>
+    <p class="note">The arrow marks where the voice should fall. Look for that drop and for the ups; a different overall height or a gentle slope is normal. The app can only tell if your voice stays too flat. It does not check single sounds.</p>
+    <button id="c-done" type="button">Done</button>
   </section>
   <section id="end" class="panel" hidden><p id="summary"></p><button id="more" class="primary" type="button">5 more</button><button id="back" type="button">Back</button></section>
 </div>
 <script src="walk-core.js"></script>
 <script src="walk-ja.js"></script>
+<script src="pron-core.js"></script>
 <script src="bridge.js"></script>
 <script>
 Bridge.start(() => {
@@ -120,8 +138,8 @@ function listen(id, { quiet, max, lang = 'en-US' }) {
 async function wake(on) {
   try { if (on && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); else if (lock) { await lock.release(); lock = null; } } catch (e) {}
 }
-function show(which) { ['intro', 'run', 'end'].forEach(k => { $(k).hidden = k !== which; }); }
-function halt() { run++; try { synth && synth.cancel(); } catch (e) {} if (finishWait) finishWait(''); if (rec) { try { rec.abort(); } catch (e) {} rec = null; } wake(false); }
+function show(which) { ['intro', 'run', 'cmp', 'end'].forEach(k => { $(k).hidden = k !== which; }); }
+function halt() { run++; hush(); if (shut) shut(); try { synth && synth.cancel(); } catch (e) {} if (finishWait) finishWait(''); if (rec) { try { rec.abort(); } catch (e) {} rec = null; } wake(false); }
 
 async function card(c, id) {
   $('title').textContent = c.title; $('heard').textContent = '';
@@ -155,7 +173,18 @@ async function card(c, id) {
 }
 /* New phrase: hear it, then say it. Known phrase: say it from the English, then hear it. */
 const jaProg = () => { try { return JSON.parse(localStorage.getItem(LSJ)) || {}; } catch (e) { return {}; } };
-const sayJa = (p, id) => say(p.ja, id, 'ja-JP', .8);
+let playing = null;
+const voice = () => { try { return localStorage.getItem('walk-ja-voice') === 'm' ? 'm' : 'k'; } catch (e) { return 'k'; } };
+const file = (p, slow) => `audio/ja/${p.id}-${voice()}${slow ? '-slow' : ''}.mp3`;
+/* Plays a recording; resolves false if it could not be played. */
+function play(src) {
+  return new Promise(res => {
+    hush(); const a = new Audio(src), end = v => { clearTimeout(t); if (playing && playing.a === a) playing = null; res(v); }, t = setTimeout(() => { a.pause(); end(true); }, 15000);
+    playing = { a, end }; a.onended = () => end(true); a.onerror = () => end(false); const r = a.play(); if (r && r.catch) r.catch(() => end(false));
+  });
+}
+function hush() { if (playing) { const p = playing; playing = null; p.a.pause(); p.end(true); } }
+async function sayJa(p, id, slow) { if (!ok(id)) return; if (!await play(file(p, slow)) && ok(id)) await say(p.ja, id, 'ja-JP', 1); }
 function model(p) { const m = $('model'); m.hidden = !p; m.textContent = p ? p.ja : ''; if (p) { const s = document.createElement('small'); s.lang = 'ja-Latn'; s.textContent = p.romaji; m.append(s); } }
 async function phrase(p, id, isNew) {
   $('title').textContent = p.en; $('heard').textContent = ''; model(null);
@@ -163,7 +192,7 @@ async function phrase(p, id, isNew) {
   for (let tries = 0; tries < 3; tries++) {
     $('phase').textContent = isNew ? 'New phrase. Listen.' : 'Say it in Japanese';
     await say((isNew ? 'New phrase. ' : 'How do you say: ') + p.en, id); if (!ok(id)) return null;
-    if (isNew) { model(p); await sayJa(p, id); if (!ok(id)) return null; await sayJa(p, id); if (!ok(id)) return null; await say('Your turn.', id); if (!ok(id)) return null; }
+    if (isNew) { model(p); await sayJa(p, id, true); if (!ok(id)) return null; await sayJa(p, id); if (!ok(id)) return null; await say('Your turn.', id); if (!ok(id)) return null; }
     $('phase').textContent = Rec ? 'Your turn, in Japanese' : 'Say it out loud, then tap the button.'; $('done').hidden = false; $('heard').textContent = '';
     heard = (await listen(id, { quiet: 2500, max: Rec ? 30000 : 600000, lang: 'ja-JP' })).text; $('done').hidden = true; if (!ok(id)) return null;
     const cmd = J.command(heard);
@@ -179,16 +208,74 @@ async function phrase(p, id, isNew) {
     $('phase').textContent = match ? 'That matched. Listen again.' : 'Compare with this';
     if (match) { await say('That matched.', id); if (!ok(id)) return null; }
     await sayJa(p, id); if (!ok(id)) return null;
-    $('phase').textContent = 'Got it, or again?'; $('rate').hidden = false;
+    $('phase').textContent = 'Got it, or again?'; $('rate').hidden = $('cmp-open').hidden = false;
     await say('Got it, or again?', id); if (!ok(id)) return null;
-    const cmd = W.parseCommand((await listen(id, { quiet: 1500, max: Rec ? 25000 : 600000 })).text); $('rate').hidden = true; if (!ok(id)) return null;
+    const said = (await listen(id, { quiet: 1500, max: Rec ? 25000 : 600000 })).text, cmd = W.parseCommand(said); $('rate').hidden = $('cmp-open').hidden = true; if (!ok(id)) return null;
+    if (said === COMPARE) { await compare(p); if (!ok(id)) return null; show('run'); tries--; continue; }
     if (cmd === 'repeat') continue;
     return cmd;
   }
   return null;
 }
+/* ---------- pronunciation: record, line up with the model, show both melodies ---------- */
+const COMPARE = '\u0001compare';
+let ctx = null, cur = null, taking = null, shut = null, moraData = null, mine = null;
+const audio = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+const decode = async buf => { const b = await audio().decodeAudioData(buf); return { x: b.getChannelData(0), rate: b.sampleRate }; };
+function compare(p) {
+  cur = p; mine = null; show('cmp'); $('ctitle').textContent = p.en; $('cja').textContent = p.ja; steps(p); $('verdict').textContent = ''; $('chart').replaceChildren(); $('tips').replaceChildren(); $('ckey').hidden = $('c-both').hidden = true; $('c-rec').textContent = 'Record me'; $('c-rec').disabled = false;
+  return new Promise(res => { shut = () => { shut = null; hush(); if (taking) taking(false); cur = null; res(); }; });
+}
+/* Records until about a second of silence after speech, a tap, or eight seconds. */
+async function record() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  const parts = [], mr = new MediaRecorder(stream), an = audio().createAnalyser(), src = audio().createMediaStreamSource(stream), buf = new Float32Array(1024), t0 = performance.now(); an.fftSize = 1024; src.connect(an);
+  let heard = 0, lastLoud = 0, floor = 1, keep = true;
+  return new Promise((res, rej) => {
+    const stop = k => { if (!taking) return; taking = null; keep = k; clearInterval(poll); mr.stop(); };
+    const poll = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; e = Math.sqrt(e / buf.length); const now = performance.now();
+      if (now - t0 > 100) floor = Math.min(floor, Math.max(e, 1e-4));
+      if (e > Math.max(.012, floor * 4)) { heard++; lastLoud = now; }
+      if ((heard > 3 && now - lastLoud > 900) || now - t0 > 8000) stop(true);
+    }, 50);
+    taking = stop; mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    mr.onerror = e => { clearInterval(poll); taking = null; stream.getTracks().forEach(t => t.stop()); rej(e.error || new Error('recording')); };
+    mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); src.disconnect(); res(keep ? new Blob(parts, { type: mr.mimeType }) : null); };
+    mr.start();
+  });
+}
+const loadMoras = async () => (moraData = moraData || await (await fetch('audio/ja/moras.json')).json());
+/* "su mi ma se↘ n": where the voice falls. */
+async function steps(p) { $('csteps').textContent = p.romaji; try { const m = (await loadMoras())[p.id].k; if (cur === p) $('csteps').textContent = m.map(q => (q[0] === '-' ? '(pause)' : q[0]) + (q[4] ? '↘' : '')).join(' '); } catch (e) { /* romaji is enough */ } }
+function draw(r) {
+  const rows = r.rows, w = Math.max(320, rows.length * 34), h = 170, X = i => 20 + (w - 40) * (i + .5) / rows.length, Y = v => 70 - Math.max(-8, Math.min(8, v)) * 7;
+  const line = (k, c) => { let d = '', pen = false; rows.forEach((q, i) => { if (q[k] === null) { return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(q[k]).toFixed(1)}`; pen = true; }); return `<path class="l${c}" d="${d}"/>` + rows.map((q, i) => q[k] === null ? '' : `<circle class="d${c}" cx="${X(i).toFixed(1)}" cy="${Y(q[k]).toFixed(1)}" r="4.5"/>`).join(''); };
+  $('chart').innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Melody of the model and of your recording">${line('model', 'm')}${line('you', 'y')}${rows.map((q, i) => `<text x="${X(i).toFixed(1)}" y="${h - 12}" text-anchor="middle">${q.label.replace(/[^a-z-]/g, '')}${q.falls ? '↘' : ''}</text>`).join('')}</svg>`;
+  $('ckey').hidden = false;
+}
+$('c-rec').onclick = async () => {
+  if (taking) return taking(true);
+  const p = cur; hush(); $('c-rec').disabled = true; $('verdict').textContent = ''; $('tips').replaceChildren();
+  try {
+    await loadMoras();
+    const v = voice(), m = await decode(await (await fetch(`audio/ja/${p.id}-${v}.mp3`)).arrayBuffer()), going = record();
+    $('c-rec').disabled = false; $('c-rec').textContent = 'Listening. Tap to stop'; const blob = await going; if (!blob || cur !== p) return;
+    $('c-rec').disabled = true; $('c-rec').textContent = 'Comparing'; const you = await decode(await blob.arrayBuffer()); await new Promise(z => setTimeout(z, 30)); if (cur !== p) return;
+    const r = Pron.compare({ x: m.x, rate: m.rate, morae: moraData[p.id][v].map(q => [q[0], q[1] + Pron.MP3_DELAY, q[2] + Pron.MP3_DELAY, q[3], q[4]]) }, you.x, you.rate), t = Pron.verdict(r);
+    if (mine) URL.revokeObjectURL(mine); mine = URL.createObjectURL(blob); $('c-both').hidden = false; $('verdict').textContent = t.title; t.tips.forEach(x => { const li = document.createElement('li'); li.textContent = x; $('tips').append(li); });
+    if (r.ok) draw(r); else { $('chart').replaceChildren(); $('ckey').hidden = true; }
+  } catch (e) { $('verdict').textContent = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it for this site in Chrome: Settings, Site settings, Microphone.' : 'That did not work. Check the connection and try again.'; }
+  finally { if (cur === p) { $('c-rec').disabled = false; $('c-rec').textContent = mine ? 'Record again' : 'Record me'; } }
+};
+$('c-model').onclick = () => play(file(cur)); $('c-slow').onclick = () => play(file(cur, true));
+$('c-both').onclick = async () => { const p = cur; await play(file(p)); if (cur === p && mine) await play(mine); };
+$('c-done').onclick = () => shut && shut();
+$('cmp-open').onclick = () => { synth.cancel(); finishWait ? finishWait(COMPARE) : (pendingRate = COMPARE); };
+$('voice').value = voice(); $('voice').onchange = e => { localStorage.setItem('walk-ja-voice', e.target.value); play(file(J.PHRASES[0])); };
+J.PHRASES.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${p.en}: ${p.romaji}`; b.onclick = async () => { halt(); await compare(p); show('intro'); }; $('plist').append(b); });
 async function sessionJa() {
-  halt(); const id = run; last = sessionJa; pendingRate = null; show('run'); $('rate').hidden = $('done').hidden = true; wake(true);
+  halt(); const id = run; last = sessionJa; pendingRate = null; show('run'); $('rate').hidden = $('done').hidden = $('cmp-open').hidden = true; wake(true);
   $('words').textContent = 'While answering, say "sutoppu", "ripīto" or "wakaranai" (I don\'t know). After it, say "got it", "again", "repeat" or "stop".';
   const seen = jaProg(), queue = J.pick(seen, SIZE, Date.now()), n = queue.length, back = new Set(), done = new Set();
   for (let i = 0; i < queue.length; i++) {
@@ -205,7 +292,7 @@ async function sessionJa() {
   $('summary').textContent = done.size ? 'Done. The app will bring these phrases back when they are due.' : 'No phrases rated this time.';
 }
 async function session() {
-  halt(); const id = run; last = session; model(null); $('words').textContent = 'You can also say "I don\'t know", "repeat", "got it", "again" or "stop".'; show('run'); $('rate').hidden = $('done').hidden = true; wake(true); await connect();
+  halt(); const id = run; last = session; model(null); $('words').textContent = 'You can also say "I don\'t know", "repeat", "got it", "again" or "stop".'; show('run'); $('rate').hidden = $('done').hidden = $('cmp-open').hidden = true; wake(true); await connect();
   const cards = W.pickSession(deck, readState(), SIZE, Date.now()); let good = 0, again = 0, i = 0;
   for (const c of cards) {
     $('progress').textContent = `Card ${++i} of ${cards.length}`;
@@ -218,20 +305,17 @@ async function session() {
 }
 $('start').onclick = session; $('start-ja').onclick = sessionJa; $('more').onclick = () => last(); $('back').onclick = () => show('intro');
 $('done').onclick = () => finishWait && finishWait();
-$('skip').onclick = () => { synth.cancel(); finishWait && finishWait('skip'); };
-$('good').onclick = () => { synth.cancel(); finishWait ? finishWait('got it') : (pendingRate = 'got it'); };
-$('again').onclick = () => { synth.cancel(); finishWait ? finishWait('again') : (pendingRate = 'again'); };
+$('skip').onclick = () => { synth.cancel(); hush(); finishWait && finishWait('skip'); };
+$('good').onclick = () => { synth.cancel(); hush(); finishWait ? finishWait('got it') : (pendingRate = 'got it'); };
+$('again').onclick = () => { synth.cancel(); hush(); finishWait ? finishWait('again') : (pendingRate = 'again'); };
 $('stop').onclick = () => { halt(); show('intro'); };
 let pendingRate = null, last = session;
 const baseListen = listen;
 listen = (id, o) => { if (pendingRate) { const t = pendingRate; pendingRate = null; return Promise.resolve({ text: t }); } return baseListen(id, o); };
-window.__stop = () => { if (!$('run').hidden) { halt(); show('intro'); } };
+window.__stop = () => { if (!$('run').hidden || !$('cmp').hidden) { halt(); show('intro'); } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') window.__stop(); });
 $('count').textContent = `${deck.filter(W.speakable).length} cards work without looking at the screen.`;
 $('support').textContent = !synth ? 'This browser cannot speak. Try Chrome on your phone.' : !Rec ? 'This browser cannot hear you, so use the buttons.' : Bridge.hub.hasKey() ? 'Claude will check your answers.' : 'No Claude key in Settings: you will hear the card\'s own answer and judge yourself.';
 $('start').disabled = $('start-ja').disabled = !synth;
-/* Phones without a Japanese voice stay silent or read it with an English one, so say so up front. */
-const voices = () => { const v = synth && synth.getVoices ? synth.getVoices() : []; const none = v.length > 0 && !v.some(x => /^ja\b/i.test(x.lang.replace('_', '-'))); $('ja-support').hidden = !none; $('ja-support').textContent = none ? 'No Japanese voice found on this device. On Android: Settings, search "Text-to-speech", then install Japanese voice data.' : ''; };
-voices(); if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', voices);
 });
 </script></body></html>

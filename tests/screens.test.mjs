@@ -42,7 +42,7 @@ test('Board: tick, conflict, answer, routine, offline, columns', async t => {
   assert.equal(out.xss, 'safe'); assert.equal(out.cols.length, 5); assert.equal(out.dialog, 'Pick a tablet'); assert.equal(out.moved, 'review'); assert.ok(out.news >= 1); assert.match(out.points, /Level 1/);
 });
 for (const key of ['', 'k']) test(`Walk: a spoken session ${key ? 'checked by Claude' : 'without a key'}`, async t => {
-  const { w, errors, run, inline } = open('walk.html', ['hub.js', 'walk-core.js', 'walk-ja.js'], key ? '?key=k' : ''), $ = id => w.document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  const { w, errors, run, inline } = open('walk.html', ['hub.js', 'walk-core.js', 'walk-ja.js', 'pron-core.js'], key ? '?key=k' : ''), $ = id => w.document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
   t.after(() => w.close()); run(); w.claude = { use: n => w.Hub.use(n) }; const content = await w.Hub.getContent();
   w.Bridge = { hub: w.Hub, content, start: f => f() }; inline.forEach(s => w.eval(s));
   assert.match($('count').textContent, /^2 cards/);
@@ -55,15 +55,16 @@ for (const key of ['', 'k']) test(`Walk: a spoken session ${key ? 'checked by Cl
 });
 
 test('Walk: Japanese phrases teach, listen, requeue and leave study progress alone', async t => {
-  const { w, errors, run, inline } = open('walk.html', ['hub.js', 'walk-core.js', 'walk-ja.js']), $ = id => w.document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  const { w, errors, run, inline } = open('walk.html', ['hub.js', 'walk-core.js', 'walk-ja.js', 'pron-core.js']), $ = id => w.document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
   t.after(() => w.close()); run(); w.claude = { use: n => w.Hub.use(n) }; const content = await w.Hub.getContent();
   w.Bridge = { hub: w.Hub, content, start: f => f() }; inline.forEach(s => w.eval(s));
   const before = w.localStorage['lemma-feed-v1'], until = async f => { for (let i = 0; i < 150; i++) { if (f()) return; await wait(100); } assert.fail('timed out: ' + f); };
   const prog = () => JSON.parse(w.localStorage['walk-ja-v1'] || '{}'), M = w.__mock;
   M.heard.push('すいません'); $('start-ja').click(); await until(() => !$('rate').hidden);
-  assert.equal(M.said.filter(s => s === 'すみません').length, 3); assert.ok(M.said.includes('That matched.')); assert.match($('model').textContent, /sumimasen/);
-  await wait(200); $('again').click(); await until(() => /Phrase 2/.test($('progress').textContent)); assert.equal(prog().excuse.b, 0);
+  assert.deepEqual(M.played, ['audio/ja/excuse-k-slow.mp3', 'audio/ja/excuse-k.mp3', 'audio/ja/excuse-k.mp3']); assert.ok(!M.said.includes('すみません')); assert.ok(M.said.includes('That matched.')); assert.match($('model').textContent, /sumimasen/);
+  await wait(200); $('cmp-open').click(); await until(() => !$('cmp').hidden); assert.equal($('cja').textContent, 'すみません'); $('c-done').click(); await until(() => !$('run').hidden && !$('rate').hidden); M.audioFails = true; await wait(200); $('again').click(); await until(() => /Phrase 2/.test($('progress').textContent)); assert.equal(prog().excuse.b, 0);
   for (let i = 2; i <= 5; i++) { await until(() => new RegExp('Phrase ' + i).test($('progress').textContent) && !$('done').hidden); $('done').click(); await until(() => !$('rate').hidden); await wait(200); $('good').click(); }
+  assert.ok(M.said.includes('ありがとうございます'), 'the phone voice takes over when a recording cannot be loaded');
   await until(() => $('progress').textContent === 'Once more' && !$('done').hidden); assert.equal($('model').hidden, true, 'the answer is hidden while recalling');
   $('done').click(); await until(() => !$('rate').hidden); await wait(200); $('good').click(); await until(() => !$('end').hidden);
   assert.equal(Object.keys(prog()).length, 5); assert.equal(prog().excuse.b, 0); assert.equal(prog().thanks.b, 1); assert.equal(w.localStorage['lemma-feed-v1'], before);

@@ -9,7 +9,7 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 - **Plan:** the curriculum as dated weeks, with ticks and *Delay a day / a week* buttons, plus a shareable **Progress** view (bars, checklist, checkpoint scores; image or text).
 - **Drill:** timed practice drills with spaced re-tests (done on a laptop with a companion CLI that lives in the private repo), plus a course's units, ticks and mock scores.
 - **Notes:** a few living pages from the private repo (`app-data/content/notes.json`), read only.
-- **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again". Also five Japanese phrases by voice (`walk-ja.js`); progress stays on the device.
+- **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again". Also five Japanese phrases by voice (`walk-ja.js`); progress stays on the device. Recordings: VOICEVOX:玄野武宏 and VOICEVOX:四国めたん (`audio/ja/`). "How did I sound?" (`pron-core.js`) draws your melody next to the model, on the device; it only judges whether a voice is too flat, because tests showed right/wrong on melody is not reliable.
 - **Settings:** keys and sync.
 
 **Board** (`board/`) is a second installable app on the same site: tasks, routines and a notice board shared with coding agents. It reads `board/` in the private repo and reuses the Study token. Agents use `board/board.mjs` there.

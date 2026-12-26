@@ -1,0 +1,2 @@
+Japanese recordings for Walk. Computer voices, not people: **VOICEVOX:玄野武宏** (`-k`) and **VOICEVOX:四国めたん** (`-m`), made with [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core). Keep this credit; anyone reusing the files must follow the voices' terms: https://www.virvoxproject.com/voicevoxの利用規約 and https://zunko.jp/con_ongen_kiyaku.html
+`moras.json`: per phrase and voice, each beat as [label, start, end, log pitch (0 = whispered), 1 if the pitch falls after it].
