@@ -148,7 +148,7 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
         <summary>How to use the app</summary>
         <p class="note"><b>Feed</b>: swipe through cards. <b>Got it</b> pushes a card further out (1, 3, 7, 16 days…); <b>Again</b> brings it back in a few cards. <b>Ask</b> explains a card or tutors you through it.</p>
         <p class="note"><b>Study</b>: choose which topics show in the Feed, read a topic in order, or sit a 5-question timed mini exam.</p>
-        <p class="note"><b>Walk</b>: five cards by voice. Hear a question, answer out loud, then hear what you missed and say "got it" or "again". Ratings count in the Feed. Keep the screen on.</p>
+        <p class="note"><b>Walk</b>: five cards by voice. Hear a question, answer out loud, then hear what you missed and say "got it" or "again". Ratings count in the Feed. Or practise five Japanese phrases; those ratings stay on the phone. Keep the screen on.</p>
         <p class="note"><b>Papers</b>: one paper a week, in order. Get 3 questions to read with, a section-by-section guide (attach the PDF for a better one), then explain the paper back and get it checked. Notes save to <code>papers/&lt;paper&gt;/</code> in your repo.</p>
         <p class="note"><b>Desk → Exams</b>: the monthly checkpoint. Prepare it while you're online, then sit it offline: 90 minutes, closed book. Hand in your pages and each question is marked; anything you score 0–1 comes back next time.</p>
         <p class="note"><b>Plan</b>: the whole curriculum as weeks with dates. Each week has a Mon–Thu book unit, a Saturday unit (coding, or the monthly checkpoint), a work-time item and any to-dos. Tick things off as you go. <b>Progress</b> (top of the tab) turns the ticks into bars and a checklist you can screenshot, share as an image or copy as text to share or paste into a learning app; notes, solutions, promo items and to-dos stay out. Behind? <b>Delay a day</b> or <b>Delay a week</b> moves this week and everything after it back; breaks stay put, and you can undo. The plan comes from <code>scripts/build_schedule.py</code> in your repo.</p>
@@ -185,7 +185,7 @@ code { font-family: var(--f-mono); font-size: .85em; background: var(--bg); padd
 <script>
 (() => {
 'use strict';
-const VERSION = '1.8.1';
+const VERSION = '1.9.0';
 const $ = s => document.querySelector(s);
 const frames = { feed: $('#f-feed'), desk: $('#f-desk'), papers: $('#f-papers'), plan: $('#f-plan'), drill: $('#f-drill'), walk: $('#f-walk') };
 const src = { feed: 'feed.html', desk: 'desk.html', papers: 'papers.html', plan: 'plan.html', drill: 'drill.html', walk: 'walk.html' };

@@ -35,3 +35,24 @@ test('a bad marking reply falls back to the card text', () => {
   assert.equal(W.readMark({ verdict: 'good', spoken: 'Yes, $x$ **is**.' }, { say: 'S' }).spoken, 'Yes, x is .');
   assert.ok(W.chunks('word '.repeat(200)).every(c => c.length <= 180));
 });
+const JA = require('../walk-ja.js');
+test('Japanese: each phrase accepts its own forms and no other phrase', () => {
+  for (const p of JA.PHRASES) {
+    assert.ok(p.en && p.ja && p.kana && p.romaji, p.id);
+    for (const f of [p.ja, p.kana, ...p.alt]) for (const q of JA.PHRASES) assert.equal(JA.matches(q, f), p === q, `${f} against ${q.id}`);
+    assert.equal(JA.command(p.ja), null, p.id);
+  }
+  assert.equal(new Set(JA.PHRASES.map(p => p.id)).size, JA.PHRASES.length);
+  assert.equal(JA.matches(JA.PHRASES[0], ''), false); assert.equal(JA.command('ストップ'), 'stop');
+});
+test('Japanese: due first, then new; again comes back in ten minutes', () => {
+  const prog = {}, now = 1e12, first = JA.pick(prog, 5, now).map(p => p.id);
+  first.forEach((id, i) => JA.rate(prog, id, i > 0, now));
+  const next = JA.pick(prog, 5, now + 11 * 60e3).map(p => p.id);
+  assert.equal(next[0], first[0]); assert.ok(next.slice(1).every(id => !first.includes(id)));
+  assert.equal(prog[first[1]].d, now + 864e5);
+});
+test('version: index.html, sw.js and version.json agree, or the app reloads itself', () => {
+  const fs = require('node:fs'), read = f => fs.readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), v = read('index.html').match(/VERSION = '([\d.]+)'/)[1];
+  assert.ok(read('sw.js').includes(`'study-${v}'`)); assert.ok(read('version.json').includes(`"${v}"`));
+});

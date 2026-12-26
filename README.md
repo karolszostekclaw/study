@@ -8,7 +8,7 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 - **Papers:** one paper a week, with reading questions, a guide and an explain-it-back check.
 - **Plan:** the curriculum as dated weeks, with ticks and *Delay a day / a week* buttons, plus a shareable **Progress** view (bars, checklist, checkpoint scores; image or text).
 - **Drill:** timed practice drills with spaced re-tests (done on a laptop with a companion CLI that lives in the private repo), plus a course's units, ticks and mock scores.
-- **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again".
+- **Walk:** five cards by voice, screen on: hear a question, answer out loud, hear what you missed, say "got it" or "again". Also five Japanese phrases by voice (`walk-ja.js`); progress stays on the device.
 - **Settings:** keys and sync.
 
 **Board** (`board/`) is a second installable app on the same site: tasks, routines and a notice board shared with coding agents. It reads `board/` in the private repo and reuses the Study token. Agents use `board/board.mjs` there.
