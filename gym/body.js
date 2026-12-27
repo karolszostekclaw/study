@@ -1,3 +1,4 @@
+(typeof self === 'undefined' ? globalThis : self)['GymSet:body.js'] = 'set-b860b1a363';   // the same in all scripts of one version, written by `npm run stamp`
 /* The muscle drawing on the Recovery screen: front and back, drawn by hand for this app.
    Only the right half of each figure is written down (centre line at x = 100); the left half is its mirror image. */
 (function () {

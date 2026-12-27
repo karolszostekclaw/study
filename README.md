@@ -14,7 +14,7 @@ An installable web app (PWA) for iPhone and Android. The bottom bar has Feed, De
 
 **Board** (`board/`) is a second installable app on the same site: tasks, routines and a notice board shared with coding agents. It reads `board/` in the private repo and reuses the Study token. Agents use `board/board.mjs` there.
 
-**Gym** (`gym/`) is a third installable app: a workout logger with per-muscle recovery estimates. It does not use the private repo or the token; its data stays on the device. See `gym/README.md`.
+**Gym** (`gym/`) is a third installable app: a workout logger with a plan maker, a weekly review and recovery estimates. It is built and tested in the private repo `gym-app`; change it there and copy all files here. It does not use the private repo or the token; its data stays on the device. See `gym/README.md`.
 
 **Ankles** (`ankle/`) is a fourth installable app: a knee-to-wall test with an honest verdict and a short training log. No token, no network, data stays on the device. It is built in the private repo `motion-trainer` (`app/ankle`); change it there and copy it here.
 
