@@ -35,7 +35,7 @@ test('a bad marking reply falls back to the card text', () => {
   assert.equal(W.readMark({ verdict: 'good', spoken: 'Yes, $x$ **is**.' }, { say: 'S' }).spoken, 'Yes, x is .');
   assert.ok(W.chunks('word '.repeat(200)).every(c => c.length <= 180));
 });
-const JA = require('../walk-ja.js');
+const JA = require('../walk-ja.js').create([['excuse', 'すみません', 'すみません', ['済みません']], ['thanks', 'ありがとうございます', 'ありがとうございます', []], ['time', '今何時ですか', 'いまなんじですか', []], ['what', 'これは何ですか', 'これはなんですか', ['これ何ですか']], ['much', 'これはいくらですか', 'これはいくらですか', ['これいくらですか']], ['water', 'お水をください', 'おみずをください', []], ...['いぬ', 'ねこ', 'さかな', 'とりにく', 'くるま'].map((t, i) => ['w' + i, t, t, []])].map(([id, ja, kana, alt]) => ({ id, en: id, ja, kana, romaji: id, alt })));
 test('Japanese: each phrase accepts its own forms and no other phrase', () => {
   for (const p of JA.PHRASES) {
     assert.ok(p.en && p.ja && p.kana && p.romaji, p.id);
@@ -67,10 +67,11 @@ test('notes: tables, nested lists, boxes and wiki links', () => {
   assert.match(h, /<td>name<\/td><td><strong>2<\/strong><\/td>/); assert.match(h, /<li>one\n<ul><li>two\n<\/li><\/ul>/); assert.match(h, /☐ three/); assert.match(h, /<ol><li>first/); assert.match(h, /end Deep note/);
   for (const t of ['ul', 'ol', 'li', 'p', 'table']) assert.equal((h.match(new RegExp('<' + t + '[ >]', 'g')) || []).length, (h.match(new RegExp('</' + t + '>', 'g')) || []).length, t);
 });
-const PR = require('../pron-core.js'), AU = require('node:path').join(__dirname, '../audio/ja/');
-test('Japanese recordings: every phrase has both voices, both speeds and beat times', () => {
-  const fs = require('node:fs'), m = JSON.parse(fs.readFileSync(AU + 'moras.json', 'utf8'));
-  for (const p of JA.PHRASES) for (const v of ['k', 'm']) { for (const s of ['', '-slow']) assert.ok(fs.statSync(`${AU}${p.id}-${v}${s}.mp3`).size > 3000); assert.ok(m[p.id][v].length >= 3 && m[p.id][v].every((q, i, a) => q[2] > q[1] && (!i || Math.abs(q[1] - a[i - 1][2]) < .01)), p.id); }
+const PR = require('../pron-core.js');
+test('this public repo holds no learning content', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..'), bad = [];
+  (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { if (['node_modules', '.git', 'vendor', 'tests'].includes(f.name)) continue; const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.(mp3|ogg|wav|m4a|opus|pdf|epub|docx?)$/i.test(f.name)) bad.push(p); else if (/\.(js|html|json)$/.test(f.name) && (fs.readFileSync(p, 'utf8').match(/[\u3040-\u30ff]/g) || []).length > 60) bad.push(p + ' (Japanese text)'); } })(root);
+  assert.deepEqual(bad, []);
 });
 test('pronunciation: finds pitch, spots a flat voice, copes with silence', () => {
   /* A made-up voice: a rich tone per beat whose colour also changes, so that beats can be lined up. */

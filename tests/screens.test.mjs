@@ -8,6 +8,7 @@ function open(file, scripts, query = '') {
   const dom = new JSDOM(html.replace(/<script>[\s\S]*?<\/script>/g, ''), { url: 'https://example.test/' + file + query, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc }), w = dom.window;
   Object.assign(w, { Response, TextEncoder, TextDecoder, fetch: async () => { throw new TypeError('no network in tests'); } });
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  if (file === 'walk.html') w.Blob = Blob;   // jsdom's own Blob cannot be read back
   w.eval(read('tests/mock.js')); return { w, errors, run() { scripts.forEach(s => w.eval(read(s))); }, inline };
 }
 test('Board: tick, conflict, answer, routine, offline, columns', async t => {
@@ -61,7 +62,7 @@ test('Walk: Japanese phrases teach, listen, requeue and leave study progress alo
   const before = w.localStorage['lemma-feed-v1'], until = async f => { for (let i = 0; i < 150; i++) { if (f()) return; await wait(100); } assert.fail('timed out: ' + f); };
   const prog = () => JSON.parse(w.localStorage['walk-ja-v1'] || '{}'), M = w.__mock;
   M.heard.push('すいません'); $('start-ja').click(); await until(() => !$('rate').hidden);
-  assert.deepEqual(M.played, ['audio/ja/excuse-k-slow.mp3', 'audio/ja/excuse-k.mp3', 'audio/ja/excuse-k.mp3']); assert.ok(!M.said.includes('すみません')); assert.ok(M.said.includes('That matched.')); assert.match($('model').textContent, /sumimasen/);
+  assert.deepEqual(await Promise.all(M.played.map(u => M.blobs[u.slice(5) - 1].text())), ['AUDIO excuse-k-slow', 'AUDIO excuse-k', 'AUDIO excuse-k'], 'recordings come from the private repo'); assert.ok(!M.said.includes('すみません')); assert.ok(M.said.includes('That matched.')); assert.match($('model').textContent, /sumimasen/);
   await wait(200); $('cmp-open').click(); await until(() => !$('cmp').hidden); assert.equal($('cja').textContent, 'すみません'); $('c-done').click(); await until(() => !$('run').hidden && !$('rate').hidden); M.audioFails = true; await wait(200); $('again').click(); await until(() => /Phrase 2/.test($('progress').textContent)); assert.equal(prog().excuse.b, 0);
   for (let i = 2; i <= 5; i++) { await until(() => new RegExp('Phrase ' + i).test($('progress').textContent) && !$('done').hidden); $('done').click(); await until(() => !$('rate').hidden); await wait(200); $('good').click(); }
   assert.ok(M.said.includes('ありがとうございます'), 'the phone voice takes over when a recording cannot be loaded');

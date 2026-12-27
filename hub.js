@@ -11,7 +11,7 @@ const DEFAULTS = {
 };
 const CONTENT_FILES = { deck: 'app-data/content/lemma-deck.txt', desk: 'app-data/content/desk-mfml.json' };
 // profile.json holds how prompts describe you; it stays in the private repo so this public code says nothing about you.
-const OPTIONAL_FILES = { papers: 'app-data/content/papers.json', schedule: 'app-data/content/schedule.json', profile: 'app-data/content/profile.json', drills: 'app-data/content/drills.json', notes: 'app-data/content/notes.json' };
+const OPTIONAL_FILES = { papers: 'app-data/content/papers.json', schedule: 'app-data/content/schedule.json', profile: 'app-data/content/profile.json', drills: 'app-data/content/drills.json', notes: 'app-data/content/notes.json', japanese: 'app-data/content/japanese.json' };
 const FLUSH_DELAY = 20000;
 
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -41,7 +41,7 @@ async function gh(path, opts = {}) {
     let m = ''; try { m = (await res.json()).message || ''; } catch (e) {}
     throw new GhError(`GitHub ${res.status}${m ? ': ' + m : ''}`, res.status);
   }
-  return opts.raw ? res.text() : res.json();
+  return opts.blob ? res.blob() : opts.raw ? res.text() : res.json();
 }
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
 const getFile = p => gh(`contents/${enc(p)}?ref=${encodeURIComponent(settings.ghBranch)}`, { raw: true, allow404: true });
@@ -75,20 +75,37 @@ async function fetchContent() {
   const [deck, desk] = await Promise.all([getFile(CONTENT_FILES.deck), getFile(CONTENT_FILES.desk)]);
   if (deck == null || desk == null) throw new GhError('Content files missing in the repo (app-data/content/)', 404);
   const opt = k => getFile(OPTIONAL_FILES[k]).catch(() => null);
-  const [papers, schedule, profile, drills, notes] = await Promise.all([opt('papers'), opt('schedule'), opt('profile'), opt('drills'), opt('notes')]);
+  const [papers, schedule, profile, drills, notes, japanese] = await Promise.all([opt('papers'), opt('schedule'), opt('profile'), opt('drills'), opt('notes'), opt('japanese')]);
   const json = t => { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } };
-  content = { deck, desk: JSON.parse(desk), papers: papers ? JSON.parse(papers).papers : [], schedule: json(schedule), profile: json(profile), drills: json(drills), notes: json(notes), fetchedAt: Date.now() };
+  content = { deck, desk: JSON.parse(desk), papers: papers ? JSON.parse(papers).papers : [], schedule: json(schedule), profile: json(profile), drills: json(drills), notes: json(notes), japanese: json(japanese), fetchedAt: Date.now() };
   store(K.content, content);
   return content;
 }
 async function getContent({ refresh = false } = {}) {
   // Copies saved before a tab existed lack its content (schedule, profile, drills): fetch once to pick it up.
-  if (content && !refresh && (content.schedule === undefined || content.profile === undefined || content.drills === undefined || content.notes === undefined) && settings.ghToken && navigator.onLine) return fetchContent().catch(() => content);
+  if (content && !refresh && (content.schedule === undefined || content.profile === undefined || content.drills === undefined || content.notes === undefined || content.japanese === undefined) && settings.ghToken && navigator.onLine) return fetchContent().catch(() => content);
   if (content && !refresh) {
     if (settings.ghToken && Date.now() - (content.fetchedAt || 0) > 6 * 3600e3) fetchContent().catch(() => {});
     return content;
   }
   return fetchContent();
+}
+
+/* Private recordings: fetched once from the repo, then kept on this device. A new version number fetches them again. */
+const mediaBusy = {};
+function media(path, version = 1) {
+  const key = location.origin + '/private-media/' + version + '/' + path;
+  return mediaBusy[key] = mediaBusy[key] || (async () => {
+    try {
+      const box = window.caches ? await caches.open('private-media').catch(() => null) : null;
+      const hit = box && await box.match(key).catch(() => null);
+      if (hit) return await hit.blob();
+      const got = await gh(`contents/${enc(path)}?ref=${encodeURIComponent(settings.ghBranch)}`, { raw: true, blob: true });
+      const blob = new Blob([got], { type: 'audio/mpeg' });
+      if (box) await box.put(key, new Response(blob)).catch(() => {});
+      return blob;
+    } finally { delete mediaBusy[key]; }
+  })();
 }
 
 /* ---------------- docs: a tiny document store backed by JSON files ---------------- */
@@ -336,7 +353,7 @@ const Hub = {
     if (!had && settings.ghToken) scheduleFlush(1000);
   },
   forgetKeys() { settings = Object.assign({}, settings, { ghToken: '', apiKey: '' }); store(K.settings, settings); },
-  getContent, fetchContent,
+  getContent, fetchContent, media,
   async testGitHub() {
     const r = await fetch(`https://api.github.com/repos/${settings.ghRepo}`, { headers: { Authorization: 'Bearer ' + settings.ghToken, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
     if (!r.ok) throw new GhError(r.status === 404 ? 'Repo not found, or the token cannot see it' : r.status === 401 ? 'Token rejected' : 'GitHub ' + r.status, r.status);
