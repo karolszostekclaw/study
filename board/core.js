@@ -8,8 +8,9 @@ const str = (v, name, max) => { if (typeof v !== 'string' || !v.trim()) fail(`${
 
 function newId(now, rnd) { return 't' + new Date(now).toISOString().slice(2, 10).replace(/-/g, '') + '-' + rnd; }
 function makeTask(o, by, now) {
-  return check({ id: o.id, title: str(o.title, 'title', 140), project: (o.project || 'general').toLowerCase(), status: o.status || 'inbox', owner: o.owner || 'anyone',
-    priority: o.priority || 2, blockedBy: o.blockedBy || [], link: o.link || '', notes: o.notes || '', question: null, log: [{ at: now, by, text: 'created' }], created: now, updated: now, doneAt: null });
+  const status = o.status || 'inbox';
+  return check({ id: o.id, title: str(o.title, 'title', 140), project: (o.project || 'general').toLowerCase(), status, owner: o.owner || 'anyone',
+    priority: o.priority || 2, blockedBy: o.blockedBy || [], link: o.link || '', notes: o.notes || '', question: null, log: [{ at: now, by, text: 'created' }], created: now, updated: now, doneAt: status === 'done' ? now : null });
 }
 function check(t) {
   if (!t || typeof t !== 'object') fail('not a task');
@@ -29,7 +30,7 @@ function apply(task, op, by, now) {
   const t = JSON.parse(JSON.stringify(task)); let text;
   const move = s => { t.status = s; t.doneAt = s === 'done' ? now : null; };
   switch (op.type) {
-    case 'move': if (!COLUMNS.includes(op.status)) fail('unknown column'); if (t.status === op.status) return t; move(op.status); text = `moved to ${op.status}`; break;
+    case 'move': if (!COLUMNS.includes(op.status)) fail('unknown column'); if (t.status === op.status && (t.status !== 'done' || t.doneAt)) return t; move(op.status); text = `moved to ${op.status}`; break;
     case 'claim':
       if (t.status === 'done') fail('already done');
       if (t.owner !== 'anyone' && t.owner !== by) fail(`belongs to ${t.owner}`);
@@ -46,7 +47,10 @@ function apply(task, op, by, now) {
   return check(t);
 }
 const byId = ts => Object.fromEntries(ts.map(t => [t.id, t]));
-function blockers(t, ts) { const m = byId(ts); return t.blockedBy.filter(id => m[id] && m[id].status !== 'done').map(id => m[id]); }
+const openBlocks = (t, m) => t.blockedBy.filter(id => m[id] && m[id].status !== 'done').map(id => m[id]);
+function waitsFor(from, to, m) { const seen = new Set(), todo = [from]; while (todo.length) for (const b of openBlocks(todo.pop(), m)) { if (b.id === to.id) return true; if (!seen.has(b.id)) { seen.add(b.id); todo.push(b); } } return false; }
+function cycle(t, ts) { const m = byId(ts); return t.status === 'done' ? [] : openBlocks(t, m).filter(b => waitsFor(b, t, m)); }
+function blockers(t, ts) { const loop = cycle(t, ts); return openBlocks(t, byId(ts)).filter(b => !loop.includes(b)); }
 const order = (a, b) => a.priority - b.priority || a.created - b.created;
 /* Today: open tasks that are yours, unblocked and not still in the inbox. Short on purpose. */
 function today(ts, who, n = 5) {
@@ -78,6 +82,6 @@ function points(ts, log, who) {
   const total = tasks + ticks, level = Math.floor(Math.sqrt(total / 50)) + 1;
   return { total, level, next: level * level * 50 };
 }
-const api = { COLUMNS, OWNERS, newId, makeTask, check, apply, blockers, order, today, questions, news, dayKey, isDue, tick, week, points };
+const api = { COLUMNS, OWNERS, newId, makeTask, check, apply, blockers, cycle, order, today, questions, news, dayKey, isDue, tick, week, points };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Board = api;
 })(typeof self !== 'undefined' ? self : this);
